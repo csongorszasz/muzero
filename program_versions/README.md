@@ -21,17 +21,19 @@ program:
       episodes: . # training duration in episodes
       seconds: . # training duration in seconds
   nnmanager:
-    representation:
-      parameters: . # path to file containing parameters of representation neural net
-    dynamics:
-      parameters: . # path to file containing parameters of dynamics neural net
-    prediction:
-      parameters: . # path to file containing parameters of prediction neural net
+    representation: . # path to file containing parameters of representation neural net
+    dynamics: . # path to file containing parameters of dynamics neural net
+    prediction: . # path to file containing parameters of prediction neural net
 ```
 
 ### `training_parameters.yaml`
 ```yaml
 training:
     episodes: .
-    simulation_steps: .
+    episode_steps: .
+    training_interval: . # how frequently to update the composite neural nets
+    mcts_searches: . # number of searches in the u-MCTS tree (u-Tree)
+    max_search_depth: . # in a u-Tree
+    action_set: . # complete set of actions
+    batch_size: .
 ```

@@ -8,6 +8,6 @@ Prerequisites:
 
 ```
 conda env create -f environment.yml
-conda activate muzero-csongorszasz
+conda activate muzero-csongorszasz-py3.13
 python main.py # display CLI help
 ```

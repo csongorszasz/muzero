@@ -3,11 +3,15 @@ from abc import abstractmethod, ABC
 class SimWorld(ABC):
     """Base class for a simulated world.
     
-    Performs mapping `(current_state, action) -> (next_state, reward)`
+    Performs mapping `(current_state, action) -> (next_state, reward)`.
+    
+    May recognize goal states.
+    
+    Caches mappings in a mapping history.
     
     Example usage:
     ```python
-    simworld_ = SimWorld.registry[simulator](train=True)
+    simworld_ = SimWorld.registry[simulator_id](train=True)
     ```
     """
     registry = {}
@@ -16,11 +20,11 @@ class SimWorld(ABC):
         """
         Attributes:
             train: whether the SimWorld is used for training or evaluation.
-            env: the simulator environment itself
+            sim: simulator, able to map (current_state, action) to (next_state, reward).
         """
         super().__init__()
         self.train = train
-        self.env = self._init_env()
+        self.sim = self._init_sim()
 
     def __init_subclass__(cls):
         """Registers a subclass in the registry."""
@@ -28,11 +32,33 @@ class SimWorld(ABC):
         cls.registry[cls.__name__] = cls
 
     @abstractmethod
-    def _init_env(self):
-        """Initializes the environment."""
+    def _init_sim(self):
+        """Initializes the simulator."""
         pass
 
     @abstractmethod
-    def __call__(self, current_state, action):
-        """Returns the next state and reward."""
+    def generate_initial_state(self):
+        pass
+
+    @abstractmethod
+    def get_legal_actions(state):
+        pass
+
+    @abstractmethod
+    def policy(state):
+        """Returns one good action to take or a probability distribution over actions."""
+        pass
+    
+    @abstractmethod
+    def is_final(state):
+        pass
+
+    @abstractmethod
+    def value(state):
+        """Returns an evaluation of the state, i.e. the expected reward to receive from the state until the end of the episode."""
+        pass
+
+    @abstractmethod
+    def step(self, current_state, action):
+        """Returns the next state and reward. For non-deterministic environments, this may return a distribution over next states and rewards."""
         pass

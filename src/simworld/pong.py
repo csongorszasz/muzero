@@ -5,7 +5,7 @@ class Pong(SimWorld):
     def __init__(self, train):
         super().__init__(train)
 
-    def _init_env(self):
+    def _init_sim(self):
         return gym.make(
             'ALE/Pong-v5',
             mode=0,
@@ -15,6 +15,24 @@ class Pong(SimWorld):
             full_action_space=False, # TODO: is MuZero aware of the set of legal actions?
             render_mode="human" if self.train else "rgb_array",
         )
-    
-    def __call__(self, current_state, action):
+
+    def generate_initial_state(self):
         raise NotImplementedError
+
+    def get_legal_actions(state):
+        raise NotImplementedError
+
+    def policy(state):
+        raise NotImplementedError
+
+    def is_final(state):
+        raise NotImplementedError
+
+    def value(state):
+        raise NotImplementedError
+
+    def step(self, current_state, action):
+        raise NotImplementedError
+
+
+    

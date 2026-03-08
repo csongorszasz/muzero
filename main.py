@@ -1,4 +1,5 @@
 import click
+from src.simworld.simworld import SimWorld
 
 @click.group()
 def main():
@@ -6,7 +7,7 @@ def main():
     pass
     
 @main.command()
-@click.option("-s", "--simulator", type=click.Choice(["someatari"]), required=True)
+@click.option("-s", "--simulator", type=click.Choice(SimWorld.registry.keys()), required=True)
 def create(simulator):
     """Create a new, untrained MuZero instance."""
     pass

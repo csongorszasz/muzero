@@ -1,6 +1,6 @@
 # Directory structure
 
-- YYYYMMDDHHMMSS/ ___#folder containing a particular program version, folder name denotes creation time___
+- YYYYMMDDHHMMSS/ ___#folder containing a particular instance of a program, folder name denotes creation time___
     - program_config.yaml
     - training_history/
         - \<nr_of_training_run\>/ ___#starting from 0___

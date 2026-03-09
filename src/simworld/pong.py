@@ -8,7 +8,8 @@ class Pong(SimWorld):
     def _init_sim(self):
         self._terminated = False # has the agent reached a goal state
         self._truncated = False # has the episode ended prematurely (e.g.: time limit reached)
-        self._info = None # auxiliary info about the current state after a step is taken
+        self._info = None # auxiliary info about the current state
+        self._history = [] # caching of mapping results (next_state, reward) tuples
         return gym.make(
             'ALE/Pong-v5',
             mode=0,
@@ -23,7 +24,10 @@ class Pong(SimWorld):
         self._terminated = False
         self._truncated = False
         self._info = None
-        return self.sim.reset()
+        self._history = []
+        
+        obs, self._info = self.sim.reset()
+        return obs
 
     def get_legal_actions(self):
         return self.sim.action_space
@@ -40,5 +44,6 @@ class Pong(SimWorld):
 
     def step(self, action):
         obs, reward, self._terminated, self._truncated, self._info = self.sim(action)
+        self._history.append((obs, reward))
         return obs, reward
 

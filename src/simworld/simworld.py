@@ -16,14 +16,14 @@ class SimWorld(ABC):
     """
     registry = {}
 
-    def __init__(self, train: bool):
+    def __init__(self, render_human: bool):
         """
         Attributes:
-            train: whether the SimWorld is used for training or evaluation.
+            render_human: whether to render the simulator in human readable mode (e.g. a window pops up and shows the game)
             sim: simulator, able to map (current_state, action) to (next_state, reward).
         """
         super().__init__()
-        self.train = train
+        self.render_human = render_human
         self.sim = self._init_sim()
 
     def __init_subclass__(cls):
@@ -41,24 +41,26 @@ class SimWorld(ABC):
         pass
 
     @abstractmethod
-    def get_legal_actions(state):
+    def get_legal_actions(self):
+        """Returns the set of legal actions that can be taken from the current state."""
         pass
 
     @abstractmethod
-    def policy(state):
+    def policy(self, state):
         """Returns one good action to take or a probability distribution over actions."""
         pass
     
     @abstractmethod
-    def is_final(state):
+    def is_final(self):
+        """Returns whether the current state is a final state."""
         pass
 
     @abstractmethod
-    def value(state):
+    def value(self, state):
         """Returns an evaluation of the state, i.e. the expected reward to receive from the state until the end of the episode."""
         pass
 
     @abstractmethod
-    def step(self, current_state, action):
+    def step(self, action):
         """Returns the next state and reward. For non-deterministic environments, this may return a distribution over next states and rewards."""
         pass

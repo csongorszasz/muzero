@@ -1,4 +1,4 @@
-from .neuralnetwork.neuralnetworkmanager import NeuralNetworkManager
+from .abstractstatemanager.neuralnetwork.neuralnetworkmanager import NeuralNetworkManager
 
 class MuMcts:
     """MuZero Monte Carlo Tree Search.

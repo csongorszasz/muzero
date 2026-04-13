@@ -15,6 +15,8 @@ class SimWorld(ABC):
     def __init__(self, sim: Simulator):
         super().__init__()
         self.sim = sim
+        self.map_history = list() # list of (state, action, new_state, reward)
+        self.cur_state = None
 
     def __init_subclass__(cls):
         """Registers a subclass in the registry."""
@@ -32,7 +34,7 @@ class SimWorld(ABC):
 
     @abstractmethod
     def policy(self, state):
-        """Returns one good action to take or a probability distribution over actions."""
+        """Returns one optimal action or a probability distribution over actions."""
         pass
     
     @abstractmethod
@@ -42,7 +44,7 @@ class SimWorld(ABC):
 
     @abstractmethod
     def value(self, state):
-        """Returns an evaluation of the state, i.e. the expected reward to receive from the state until the end of the episode."""
+        """Returns the expected reward achievable from the current state until the end of the episode."""
         pass
 
     @abstractmethod

@@ -2,7 +2,7 @@ from .episode import Episode
 import numpy as np
 
 class EpisodeBuffer:
-    """Keeps track of episodic data that is then used to train the composite neural network."""
+    """Keeps a record of episodic data."""
     
     def __init__(self):
         self._buffer = []

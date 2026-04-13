@@ -5,7 +5,7 @@ class Simulator(ABC):
     
     Maps `(current_state, action) -> (next_state, reward)`.
 
-    E.g.: Gymnasium based, MuJoCo based, custom environment, etc.
+    E.g.: Gymnasium based, custom environment, etc.
     """
 
     @abstractmethod

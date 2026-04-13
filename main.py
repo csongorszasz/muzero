@@ -26,6 +26,7 @@ def play(program):
     
     A window of a game simulator pops up and the agent should play by itself.
     """
+    pass
 
 if __name__ == "__main__":
     main()

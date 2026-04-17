@@ -1,4 +1,4 @@
-from .abstractstatemanager.neuralnetwork.neuralnetworkmanager import NeuralNetworkManager
+from .abstractstatemanager.abstractstatemanager import AbstractStateManager
 
 class MuMcts:
     """MuZero Monte Carlo Tree Search.
@@ -6,8 +6,8 @@ class MuMcts:
     Acts as a standard MCTS, only in abstract state space.
     """
 
-    def __init__(self, nnmanager: NeuralNetworkManager):
-        self.nnmanager = nnmanager
+    def __init__(self, asm: AbstractStateManager):
+        self.asm = asm
 
     def search_leaf(self):
         """Uses the tree policy to get to a leaf node."""

@@ -10,7 +10,7 @@ class Pong(SimWorld):
                 difficulty=0,
                 frameskip=1,
                 repeat_action_probability=0.0,
-                full_action_space=False, # TODO: is MuZero aware of the set of legal actions?
+                full_action_space=False, # TODO: keep OFF for now for faster training
                 render_mode="human" if self.render_human else "rgb_array",
             )
         )

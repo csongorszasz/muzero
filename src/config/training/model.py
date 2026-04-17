@@ -1,0 +1,38 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from pydantic import Field
+
+from ..base import StrictConfigModel
+from ..io import dump_yaml_dict, load_yaml_dict
+
+
+class TrainingConfig(StrictConfigModel):
+    episodes: int = 1
+    episode_steps: int = 10
+    training_interval: int = 1
+    mcts_searches: int = 10
+    max_search_depth: int = 10
+    action_set: list[int] = Field(default_factory=lambda: [0])
+    batch_size: int = 1
+    look_back: int = 3
+
+    @classmethod
+    def default(cls) -> TrainingConfig:
+        return cls()
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> TrainingConfig:
+        return cls.model_validate(payload)
+
+    def to_dict(self) -> dict[str, Any]:
+        return self.model_dump(mode="python")
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> TrainingConfig:
+        return cls.from_dict(load_yaml_dict(path))
+
+    def to_yaml(self, path: str | Path) -> None:
+        dump_yaml_dict(path, self.to_dict())

@@ -1,5 +1,10 @@
 import click
 from src.simworld.simworld import SimWorld
+from src.rlmanager import RlManager
+from pathlib import Path
+from datetime import datetime
+from src.program import Program
+from src.config import TrainingConfig
 
 @click.group()
 def main():
@@ -10,23 +15,40 @@ def main():
 @click.option("-s", "--simulator", type=click.Choice(SimWorld.registry.keys()), required=True)
 def create(simulator):
     """Create a new, untrained MuZero instance."""
-    pass
+    programs_dir = Path("programs")
+    timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+    target_dir = programs_dir / f"{simulator.lower()}-{timestamp}"
 
+    program = Program.create_default(simulator=simulator)
+    program_path = program.setup_instance_directory(target_dir, training_config=TrainingConfig.default())
+
+    click.echo(f"Created new program: {program_path}")
+    
 @main.command()
-@click.option("-p", "--program", type=click.Path(exists=True, dir_okay=True), help="Path to a MuZero program configuration file.", required=True)
-@click.option("-t", "--trainparams", help="Path to training parameters configuration file.", required=True)
+@click.option("-p", "--program", type=click.Path(exists=True, dir_okay=False), help="Path to a MuZero program configuration file.", required=True)
+@click.option("-t", "--trainparams", type=click.Path(exists=True, dir_okay=False), help="Path to training configuration file.", required=True)
 def train(program, trainparams):
-    """Train a MuZero."""
-    pass
+    """Train a MuZero program."""
+    program_path = Path(program)
+    program_obj = Program.from_yaml(program_path)
+    training_config = TrainingConfig.from_yaml(trainparams)
+    run_dir = program_obj.create_training_run_snapshot(program_path.parent, training_config)
+
+    # TODO: Finish wiring this to network and simulator runtime objects.
+    click.echo("Loaded configs successfully.")
+    click.echo(f"Simulator: {program_obj.config.metadata.simulator}")
+    click.echo(f"Training episodes: {training_config.episodes}")
+    click.echo(f"Training run snapshot created: {run_dir}")
 
 @main.command()
-@click.option("-p", "--program", type=click.Path(exists=True, dir_okay=True), help="Path to a MuZero program configuration file.", required=True)
+@click.option("-p", "--program", type=click.Path(exists=True, dir_okay=False), help="Path to a MuZero program configuration file.", required=True)
 def play(program):
     """Let a MuZero play.
     
     A window of a game simulator pops up and the agent should play by itself.
     """
-    pass
+    program_obj = Program.from_yaml(program)
+    click.echo(f"Loaded program for simulator: {program_obj.config.metadata.simulator}")
 
 if __name__ == "__main__":
     main()

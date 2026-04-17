@@ -66,6 +66,7 @@ dependencies:
   - zstd=1.5.7=hb78ec9c_6
   - pip:
       - ale-py==0.11.2
+      - click==8.3.1
       - farama-notifications==0.0.4
       - gymnasium==1.2.3
       - jax==0.9.1
@@ -75,4 +76,5 @@ dependencies:
       - numpy==2.4.2
       - nvidia-cuda-nvcc-cu12==12.9.86
       - nvidia-cudnn-cu12==9.19.0.56
+      - pyyaml==6.0.3
       - scipy==1.17.1

@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 
 class NeuralNetwork(ABC):
-    """Wrapper for any type of neural network implementation (JAX, Flax, PyTorch, etc.)."""
+    """Interface to complement any type of neural network implementation (JAX, PyTorch, etc.)."""
 
     @abstractmethod
     def save_params(self):
@@ -15,10 +15,6 @@ class NeuralNetwork(ABC):
     def preprocess(self, x):
         pass
     
-    @abstractmethod
-    def forward(self, x):
-        pass
-
     @abstractmethod
     def postprocess(self, y):
         pass

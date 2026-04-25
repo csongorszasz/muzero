@@ -24,7 +24,7 @@ class Program:
 
         self.rlmanager = RlManager(
             SimWorld.load(config.metadata.simulator), 
-            AbstractStateManager(NeuralNetworkManager.from_config(self.config.nnmanager))
+            AbstractStateManager(self.config.nnmanager)
         )
 
     @classmethod

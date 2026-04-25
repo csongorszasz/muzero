@@ -1,7 +1,8 @@
 from flax import nnx
 from .resblock import ResBlock
+from ..neuralnetwork import NeuralNetwork
 
-class Prediction(nnx.Module):
+class Prediction(nnx.Module, NeuralNetwork):
     """A prediction network implementation crafted for Atari 2600 environments."""
     def __init__(self, rngs: nnx.Rngs):
         super().__init__()
@@ -27,3 +28,15 @@ class Prediction(nnx.Module):
         value = value.reshape((value.shape[0], -1)) # flatten
         value = nnx.tanh(self.fc2(nnx.relu(self.fc1(value)))) # scalar
         return policy, value
+
+    def save_params(self):
+        raise NotImplementedError
+
+    def load_params(self, path=None):
+        raise NotImplementedError
+
+    def preprocess(self, x):
+        raise NotImplementedError
+
+    def postprocess(self, y):
+        raise NotImplementedError

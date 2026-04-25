@@ -1,2 +1,2 @@
 from .abstractstatemanager import AbstractStateManager
-from .neuralnetwork import NeuralNetwork, NeuralNetworkManager, FlaxNN, Representation
+from .neuralnetwork import NeuralNetwork, NeuralNetworkManager, Representation

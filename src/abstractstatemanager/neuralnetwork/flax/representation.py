@@ -1,8 +1,9 @@
 from flax import nnx
 from functools import partial
 from .resblock import ResBlock
+from ..neuralnetwork import NeuralNetwork
 
-class Representation(nnx.Module):
+class Representation(nnx.Module, NeuralNetwork):
     """A representation network implementation crafted for Atari 2600 environments."""
     def __init__(self, rngs: nnx.Rngs):
         super().__init__()
@@ -29,3 +30,17 @@ class Representation(nnx.Module):
             x = r(x)
         x = self.avg_pool(x) # 6x6x256
         return x
+
+    def save_params(self):
+        raise NotImplementedError
+
+    def load_params(self, path=None):
+        raise NotImplementedError
+
+    def preprocess(self, x):
+        # take 210x160 RGB frames and downsample to 96x96, then concatenate with action planes
+        #TODO: continue from here
+        raise NotImplementedError
+
+    def postprocess(self, y):
+        raise NotImplementedError

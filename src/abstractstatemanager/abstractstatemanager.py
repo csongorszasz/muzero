@@ -1,8 +1,17 @@
 from .neuralnetwork.neuralnetworkmanager import NeuralNetworkManager
+from typing import Optional
 
 class AbstractStateManager:
-    def __init__(self, nnmanager: NeuralNetworkManager):
+    """Manager for operating in abstract space.
+    
+    Most common implementation is via neural networks.
+    """
+
+    def __init__(self, nnmanager: Optional[NeuralNetworkManager] = None):
         self.nnmanager = nnmanager
+
+        if nnmanager is None:
+            raise NotImplementedError
     
     def represent(self, state_sequence):
         pass

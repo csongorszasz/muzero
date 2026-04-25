@@ -6,7 +6,9 @@ import shutil
 from .config.io import dump_yaml_dict, load_yaml_dict
 from .config.training import TrainingConfig
 from .config.program.model import ProgramConfig
-
+from .rlmanager import RlManager
+from .simworld.simworld import SimWorld
+from .abstractstatemanager import AbstractStateManager, NeuralNetworkManager
 
 class Program:
     PROGRAM_FILE_NAME = "program.yaml"
@@ -20,10 +22,16 @@ class Program:
     def __init__(self, config: ProgramConfig):
         self.config = config
 
+        self.rlmanager = RlManager(
+            SimWorld.load(config.metadata.simulator), 
+            AbstractStateManager(NeuralNetworkManager.from_config(self.config.nnmanager))
+        )
+
     @classmethod
     def create_default(cls, simulator: str) -> Program:
         instance = cls(ProgramConfig.default(simulator=simulator))
         # TODO: initialize and save neural net weights
+        
         return instance
 
     @classmethod

@@ -23,6 +23,10 @@ class SimWorld(ABC):
         super().__init_subclass__()
         cls.registry[cls.__name__] = cls
 
+    @classmethod
+    def load(cls, sim_id: str):
+        return cls.registry[sim_id]()
+
     @abstractmethod
     def generate_initial_state(self):
         pass

@@ -1,26 +1,24 @@
-class NeuralNetwork:
-    def __init__(self, build_path, params_path=None):
-        """
-        Args:
-            build_path: path to configuration file used to build the network
-            params_path: path to file with use load network parameters. If None, initialize with random parameters.
-        """
-        pass
+from abc import ABC, abstractmethod
 
-    def build(self):
-        pass
+class NeuralNetwork(ABC):
+    """Wrapper for any type of neural network implementation (JAX, Flax, PyTorch, etc.)."""
 
+    @abstractmethod
     def save_params(self):
         pass
     
-    def load_params(self):
+    @abstractmethod
+    def load_params(self, path=None):
         pass
 
-    def preprocess(self, input):
+    @abstractmethod
+    def preprocess(self, x):
+        pass
+    
+    @abstractmethod
+    def forward(self, x):
         pass
 
-    def forward(self, input):
-        pass
-
-    def postprocess(self, output):
+    @abstractmethod
+    def postprocess(self, y):
         pass

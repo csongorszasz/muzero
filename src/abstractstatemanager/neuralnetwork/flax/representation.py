@@ -6,20 +6,26 @@ class Representation(nnx.Module):
     """A representation network implementation crafted for Atari 2600 environments."""
     def __init__(self, rngs: nnx.Rngs):
         super().__init__()
-        self.conv1 = nnx.Conv(3, 128, (3,3), 2, padding="SAME", rngs=rngs)
+        self.conv1 = nnx.Conv(128, 128, (3,3), 2, padding="SAME", rngs=rngs)
         self.conv2 = nnx.Conv(128, 256, (3,3), 2, padding="SAME", rngs=rngs)
-        self.res1 = nnx.List([ResBlock(128, 128) for _ in range(2)])
-        self.res2 = nnx.List([ResBlock(256, 256) for _ in range(3)])
-        self.res3 = nnx.List([ResBlock(256, 256) for _ in range(3)])
+        self.res1 = nnx.List([ResBlock(128, 128, rngs=rngs) for _ in range(2)])
+        self.res2 = nnx.List([ResBlock(256, 256, rngs=rngs) for _ in range(3)])
+        self.res3 = nnx.List([ResBlock(256, 256, rngs=rngs) for _ in range(3)])
         self.avg_pool = partial(nnx.avg_pool, window_shape=(2,2), strides=(2,2), padding="SAME")
 
     def __call__(self, x):
-        # expect 96x96 spatial resolution and 128 planes (32 RGB history frames + 32 actions)
+        """
+        Args:
+            x: 96x96x128 (32 RGB history frames + 32 actions of resolution 96x96)
+        """
         x = nnx.relu(self.conv1(x)) # 48x48x128
-        x = self.res1(x)
+        for r in self.res1:
+            x = r(x)
         x = nnx.relu(self.conv2(x)) # 24x24x256
-        x = self.res2(x)
-        x = self.avg_pool(x)
-        x = self.res3(x)
-        x = self.avg_pool(x)
-        return x # expected final spatial resolution 6x6; depth=?
+        for r in self.res2:
+            x = r(x)
+        x = self.avg_pool(x) # 12x12x256
+        for r in self.res3:
+            x = r(x)
+        x = self.avg_pool(x) # 6x6x256
+        return x

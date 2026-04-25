@@ -1,6 +1,7 @@
 from flax import nnx
 
 class ResBlock(nnx.Module):
+    """A residual block implementation specific to MuZero's network architecture."""
     def __init__(self, in_channels: int, out_channels: int, rngs: nnx.Rngs):
         self.conv1 = nnx.Conv(in_features=in_channels,
                         out_features=out_channels,

@@ -12,13 +12,16 @@ class GymSimulator(Simulator):
         self.truncated = False # has the episode ended prematurely (e.g.: time limit reached)
         self.info = None # auxiliary info about the current state
         
-    def reinit(self):
+    def reset(self):
         self.terminated = False
         self.truncated = False
         self.info = None
         self.history = []
+        return self._instance.reset()
 
     def __call__(self, action):
         return self._instance.step(action)
         
-
+    @property
+    def action_space(self):
+        return self._instance.action_space

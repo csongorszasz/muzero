@@ -12,9 +12,9 @@ class SimWorld(ABC):
     """
     registry = {}
 
-    def __init__(self, sim: Simulator):
+    def __init__(self):
         super().__init__()
-        self.sim = sim
+        self.simulator = self.init_simulator()
         self.map_history = list() # list of (state, action, new_state, reward)
         self.cur_state = None
 
@@ -26,6 +26,13 @@ class SimWorld(ABC):
     @classmethod
     def load(cls, sim_id: str):
         return cls.registry[sim_id]()
+    
+    @abstractmethod
+    def init_simulator(self, **kwargs) -> Simulator:
+        pass
+
+    def reset_simulator(self, **kwargs):
+        self.simulator = self.init_simulator(**kwargs)
 
     @abstractmethod
     def generate_initial_state(self):
@@ -37,7 +44,7 @@ class SimWorld(ABC):
         pass
 
     @abstractmethod
-    def policy(self, state):
+    def policy(self, state, random=False):
         """Returns one optimal action or a probability distribution over actions."""
         pass
     
@@ -54,4 +61,14 @@ class SimWorld(ABC):
     @abstractmethod
     def step(self, action):
         """Returns the next state and reward. For non-deterministic environments, this may return a distribution over next states and rewards."""
+        pass
+
+    @abstractmethod
+    def train_mode(self):
+        """Puts the environment in training mode, if applicable."""
+        pass
+
+    @abstractmethod
+    def eval_mode(self):
+        """Puts the environment in evaluation mode, if applicable."""
         pass

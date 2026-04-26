@@ -37,7 +37,12 @@ class Representation(nnx.Module, NeuralNetwork):
     def load_params(self, path=None):
         raise NotImplementedError
 
-    def preprocess(self, x):
+    def preprocess(self, state_history, action_history):
+        """
+        Args:
+            state_history: list of most recent states. Each state is a 210x160 RGB frame.
+            action_history: list of most recent actions, that led to the states in `state_history`. Each action is an integer.
+        """
         # take 210x160 RGB frames and downsample to 96x96, then concatenate with action planes
         #TODO: continue from here
         raise NotImplementedError

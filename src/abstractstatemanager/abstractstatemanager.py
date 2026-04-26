@@ -14,6 +14,8 @@ class AbstractStateManager:
             raise ValueError("Must provide a NNManagerConfig config to use an AbstractStateManager.")
         
         rngs = nnx.Rngs(rng_seed)
+        # TODO: instantiate NNs via the config object to enable flexibility between different types of simworlds, like switching from atari to chess
+        #       (the 3 NNs for chess slightly differ from those made for atari due to differing ways of representing state and action)
         self.nnmanager = NeuralNetworkManager(
             Representation(rngs=rngs),
             Dynamics(rngs=rngs),
@@ -21,8 +23,13 @@ class AbstractStateManager:
         )
         # TODO load params from file
     
-    def do_representation(self, state_sequence):
-        x = self.nnmanager.representation.preprocess(state_sequence)
+    def do_representation(self, state_history, action_history=None):
+        """
+        Args:
+            state_history: list of the last q+1 actions (q being the look back).
+            action_history: list of the last q+1 actions that led to the states in `state_history`. Optional because not every environment craves to include actions in their history.
+        """
+        x = self.nnmanager.representation.preprocess(state_history, action_history=action_history)
         y = self.nnmanager.representation(x)
         y_post = self.nnmanager.representation.postprocess(y)
         return y_post

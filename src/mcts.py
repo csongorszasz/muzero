@@ -1,7 +1,7 @@
 from .abstractstatemanager.abstractstatemanager import AbstractStateManager
 
-class MuMcts:
-    """MuZero Monte Carlo Tree Search.
+class Mcts:
+    """Monte Carlo Tree Search.
     
     Acts as a standard MCTS, only in abstract state space.
     """

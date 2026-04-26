@@ -1,6 +1,6 @@
 from .simworld.simworld import SimWorld
 from .abstractstatemanager.abstractstatemanager import AbstractStateManager
-from .mumcts import MuMcts
+from .mcts import Mcts
 from .episode.episodebuffer import EpisodeBuffer, Episode
 from loguru import logger
 
@@ -14,27 +14,60 @@ class RlManager:
         self.simworld = simworld
         self.asm = asm
 
-    def run_episodes(self, training_interval, n_episodes, n_steps, n_tree_searches, max_search_depth, action_set, minibatch_size, look_back=3):
+    def train(self, training_interval, n_episodes, n_steps, n_tree_searches, max_search_depth, action_set, minibatch_size, look_back=3):
+        self.simworld.train_mode()
+
+        mcts = Mcts()
         eb = EpisodeBuffer()
-        self.simworld.generate_initial_state()
-
-        # TODO: episode loop
-        for i in range(n_episodes):
+        state_history = [None] * (look_back+1) # None = blank state
+        action_history = [None] * (look_back+1) # None = no-op
+        for episode_nr in range(n_episodes):
+            self.simworld.generate_initial_state()
             epidata = Episode()
-            real_states = [None] * (look_back+1)
             for k in range(n_steps):
-                for q in range(min(k+1, look_back+1)):
-                    real_states[look_back-1-q] = self.simworld.map_history[k-q][0]
-                abs_state = self.asm.represent(real_states)
-            # mumcts = MuMcts()
+                
+                # shift history to the left
+                for j in range(look_back):
+                    state_history[j] = state_history[j+1]
+                    action_history[j] = action_history[j+1]
+                # add new event to history
+                state_history[look_back] = self.simworld.cur_state
+                action_history[look_back] = ...
+                abs_state = self.asm.do_representation(state_history, action_history=action_history)
 
+                # intialize u-Tree root with `abs_state` [while maintaining existing subtree of `abs_state`]
+                ...
+                for m in range(n_tree_searches):
+                    # select
+                    ...
+                    # expand
+                    ...
+                    # backup
+                    ...
+                
+                # get normalized policy pi_k of u-Tree across all arcs emanating from root
+                policy = ...
+
+                # get value of root node
+                root_value = ...
+
+                # sample action from policy pi_k
+                action = ...
+
+                # simulate one game step using sampled action
+                cur_state = self.simworld.cur_state
+                next_state, reward = ...
+                ...
+
+                epidata.append(cur_state, action, policy, root_value, reward)
+            
             eb.append(epidata)
-            if i % training_interval == 0:
+
+            if episode_nr % training_interval == 0:
                 # do_bptt_training()
                 ...
     
     def act(self, episodes: int, random_policy: bool):
-        # TODO REMOVE and only keep `run_episodes`
         """Plays one episode."""
         self.simworld.eval_mode()
         mean_reward = 0

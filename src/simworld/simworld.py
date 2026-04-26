@@ -44,6 +44,8 @@ class SimWorld(ABC):
         
         Returns:
             An object representing the action space. Must have a `sample()` method.
+            The `sample()` method should take an optional `probability` argument, which is a list of probabilities for each action, 
+            and return a random action according to the distribution. If `probability` is not provided, it should return a uniformly random action.
         """
         pass
 
@@ -67,9 +69,11 @@ class SimWorld(ABC):
             if asm is None:
                 raise ValueError("ASM (AbstractStateManager) must be provided when state is a tuple of (state_history, action_history)")
             abs_state = asm.do_representation(state_history, action_history=action_history)
-            policy, value = asm.do_prediction(abs_state) # returns some arbitrary representation
-            policy, value = asm.nnmanager.prediction.postprocess((policy, value)) # (vector of probabilities, scalar)
-            return policy.sample()
+            policy, value = asm.do_prediction(abs_state) # (logits, scalar)
+            policy, value = asm.nnmanager.prediction.postprocess((policy, value)) # (probabilities, scalar)
+            return self.get_legal_actions().sample(probability=policy)
+            
+        raise ValueError("Expected state to be either a single state or a tuple of (state_history, action_history).")
     
     def value(self, state):
         """Returns the expected reward achievable from the current state until the end of the episode."""

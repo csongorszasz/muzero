@@ -13,20 +13,25 @@ class Prediction(nnx.Module, NeuralNetwork):
         self.conv2 = nnx.Conv(256, 256, (3,3), 1, padding="SAME", rngs=rngs)
         self.bn2 = nnx.BatchNorm(256, rngs=rngs)
         self.conv3 = nnx.Conv(256, 1, (1,1), 1, padding="SAME", rngs=rngs)
+        self.fc1 = nnx.Linear(36, 18, rngs=rngs)
 
         self.conv4 = nnx.Conv(256, 1, (1,1), 1, padding="SAME", rngs=rngs)
         self.bn3 = nnx.BatchNorm(1, rngs=rngs)
-        self.fc1 = nnx.Linear(36, 256, rngs=rngs)
-        self.fc2 = nnx.Linear(256, 1, rngs=rngs)
+        self.fc2 = nnx.Linear(36, 256, rngs=rngs)
+        self.fc3 = nnx.Linear(256, 1, rngs=rngs)
 
     def __call__(self, x):
+        """Returns policy logits and the value of the abstract state."""
         x = nnx.relu(self.bn1(self.conv1(x))) # 6x6x256
         for r in self.res:
             x = r(x)
-        policy = self.conv3(nnx.relu(self.bn2(self.conv2(x)))) # 6x6x1
+        policy = nnx.relu(self.bn2(self.conv2(x))) # 6x6x256
+        policy = self.conv3(policy) # 6x6x1
+        policy = policy.reshape((policy.shape[0], -1)) # flatten
+        policy = self.fc1(policy)
         value = nnx.relu(self.bn3(self.conv4(x))) # 6x6x1
         value = value.reshape((value.shape[0], -1)) # flatten
-        value = nnx.tanh(self.fc2(nnx.relu(self.fc1(value)))) # scalar
+        value = nnx.tanh(self.fc3(nnx.relu(self.fc2(value)))) # scalar
         return policy, value
 
     def save_params(self):
@@ -36,7 +41,16 @@ class Prediction(nnx.Module, NeuralNetwork):
         raise NotImplementedError
 
     def preprocess(self, x):
-        raise NotImplementedError
+        return x # TODO: remove? unnecessary?
 
     def postprocess(self, y):
-        raise NotImplementedError
+        """
+        
+        Args:
+            y: (policy, value), policy is expected as a vector of logits
+
+        Returns:
+            policy, value: policy is transformed to a vector of probabilities via softmax, value is unchanged
+        """
+        policy, value = y
+        return nnx.softmax(policy), value

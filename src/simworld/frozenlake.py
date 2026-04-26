@@ -23,19 +23,8 @@ class FrozenLake(SimWorld):
     def get_legal_actions(self):
         return self.simulator.action_space
 
-    def policy(self, state=None, random=False):
-        if random:
-            return self.get_legal_actions().sample()
-        # TODO: trained policy network, a.k.a. actor
-        #       -> policy part of the prediction function
-        raise NotImplementedError
-
     def is_final(self):
         return self.simulator.terminated or self.simulator.truncated
-
-    def value(self, state):
-        # TODO: value part of the prediction function
-        raise NotImplementedError
 
     def step(self, action):
         next_state, reward, self.simulator.terminated, self.simulator.truncated, self.info = self.simulator(action)

@@ -38,13 +38,13 @@ class Representation(nnx.Module, NeuralNetwork):
         raise NotImplementedError
 
     def preprocess(self, state_history, action_history):
-        """
+        """Concatenates the state and action history into a single tensor that can be fed into the representation network.
+        
         Args:
-            state_history: list of most recent states. Each state is a 210x160 RGB frame.
+            state_history: list of most recent states. Each state is a 96x96 RGB frame.
             action_history: list of most recent actions, that led to the states in `state_history`. Each action is an integer.
         """
-        # take 210x160 RGB frames and downsample to 96x96, then concatenate with action planes
-        #TODO: continue from here
+        
         raise NotImplementedError
 
     def postprocess(self, y):

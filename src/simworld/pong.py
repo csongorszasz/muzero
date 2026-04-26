@@ -1,6 +1,7 @@
 from .simworld import SimWorld
 from .simulator.gymsimulator import GymSimulator
 import ale_py
+from gymnasium.wrappers import AtariPreprocessing
 
 class Pong(SimWorld):
     def init_simulator(self, **kwargs):
@@ -15,7 +16,9 @@ class Pong(SimWorld):
         }
         for key, value in kwargs.items():
             simulator_kwargs[key] = value
-        return GymSimulator(id, **simulator_kwargs)
+        sim = GymSimulator(id, **simulator_kwargs)
+        sim.apply(AtariPreprocessing, screen_size=96, scale_obs=True)
+        return sim
 
     def generate_initial_state(self):
         obs, self.info = self.simulator.reset()
@@ -24,19 +27,8 @@ class Pong(SimWorld):
     def get_legal_actions(self):
         return self.simulator.action_space
 
-    def policy(self, state=None, random=False):
-        if random:
-            return self.get_legal_actions().sample()
-        # TODO: trained policy network, a.k.a. actor
-        #       -> policy part of the prediction function
-        raise NotImplementedError
-
     def is_final(self):
         return self.simulator.terminated or self.simulator.truncated
-
-    def value(self, state):
-        # TODO: value part of the prediction function
-        raise NotImplementedError
 
     def step(self, action):
         next_state, reward, self.simulator.terminated, self.simulator.truncated, self.info = self.simulator(action)

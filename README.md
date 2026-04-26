@@ -65,7 +65,7 @@ as one plane per color, rescaled to the range [0, 1], for red, green and blue re
 normalization, whitening or other preprocessing of the RGB input. Historical actions are encoded as simple bias
 planes, scaled as a/18 (there are 18 total actions in Atari)." (muzero - Silver, 2020, p.13)
 
-- action input scaled to [0,1]
+- bias plane = all grid cells having the same value
 
 ### Dynamics
 
@@ -103,7 +103,7 @@ resolution 96x96 and 128 planes (32 history frames of 3 color channels each, con
 - average pooling (stride 2)
 - 3 residual blocks (256 planes)
 - average pooling (stride 2)
-- Output: 6x6x?
+- Output: 6x6x256
 
 > This looks like 2+3+3=8 residual blocks and not 16 as stated earlier in the paper!!! 
 
@@ -123,22 +123,59 @@ resolution 96x96 and 128 planes (32 history frames of 3 color channels each, con
 > "Both the representation and dynamics function use the same architecture as AlphaZero, but with 16 instead of
 20 residual blocks [15]. We use 3x3 kernels and 256 hidden planes for each convolution." (muzero - Silver, 2020, p.14)
 
-
-- Input: 6x6x(3?)
-- 
-- Output: 
+- Input: 6x6x274(=6x6x256 + 6x6x18)
+- conv (3x3, 256 planes, stride 1)
+- batch norm
+- relu
+- 15 residual blocks (256 planes)
+- Output:
+    - state head
+        - conv (3x3, 256 planes, stride 1)
+        - batch norm
+        - relu
+    - reward head
+        - conv (1x1, stride 1)
+        - batch norm
+        - relu
+        - fully connected (256 units)
+        - relu
+        - fully connected (1 unit)
+        - tanh
 
 Scales target rewards using an invertible transform $h$.
 
 ### Prediction
 
+**v1: Without residual blocks**
+
 > "The prediction function p^k , v^k = f_θ (s^k) uses the same architecture as AlphaZero: one or two convolutional layers
 that preserve the resolution but reduce the number of planes, followed by a fully connected layer to the size of the
 output." (muzero - Silver, 2020, p.14)
 
-> -> "AlphaZero uses the same network architecture as AlphaGo Zero" (alphazero, supplementary materials - Silver, 2018, p.16)
+- Input: 6x6x256
+- conv (3x3, 128 planes, stride 1)
+- batch norm
+- relu
+- Output:
+    - policy head
+        - conv (1x1, 1 planes, stride 1)
+        - fully connected (18 units)
+        - softmax (?)
+            - **do we leave the logits untouched?**
+    - value head
+        - conv (1x1, stride 1)
+        - batch norm
+        - relu
+        - fully connected (256 units)
+        - relu
+        - fully connected (1 unit)
+        - tanh
 
-> --> "The neural network consists of a “body” followed by both policy and value “heads”. The
+**v2: With residual blocks**
+
+> "AlphaZero uses the same network architecture as AlphaGo Zero" (alphazero, supplementary materials - Silver, 2018, p.16)
+
+> -> "The neural network consists of a “body” followed by both policy and value “heads”. The
 body consists of a rectified batch-normalized convolutional layer followed by 19 residual blocks.
 Each such block consists of two rectified batch-normalized convolutional layers with a skip connection. 
 Each convolution applies 256 filters of kernel size 3x3 with stride 1. The policy head
@@ -148,7 +185,7 @@ representing the logits of the respective policies described above. The value he
 additional rectified, batch-normalized convolution of 1 filter of kernel size 1x1 with stride 1,
 followed by a rectified linear layer of size 256 and a tanh-linear layer of size 1." (alphazero, supplementary materials - Silver, 2018, p.16)
 
-- Input: 6x6x(3?)
+- Input: 6x6x256
 - conv (3x3, 256 planes, stride 1)
 - batch norm
 - relu
@@ -158,8 +195,8 @@ followed by a rectified linear layer of size 256 and a tanh-linear layer of size
         - conv (3x3, 256 planes, stride 1)
         - batch norm
         - relu
-        - fully connected (18 units) OR conv (1x1)
-            - **should the output be a one-hot vector or a 6x6 grid?**
+        - conv (1x1, 1 planes, stride 1)
+        - fully connected (18 units)
         - softmax (?)
             - **do we leave the logits untouched?**
     - value head
@@ -175,8 +212,25 @@ Scales target values using an invertible transform $h$.
 
 ## Training
 
+### Methodology
+
 Each episode is simulated by u-MCTS. Episodes are saved to a replay buffer. After all episodes are run, the replay buffer is used to create training samples for supervised learning.
 
 Sample a random episode and state from the replay buffer. Gather a fixed number of preceding states and another fixed number of actions, policies, value estimates and rewards, starting from the current state. Training inputs are created by first encoding the sequence of real states into an abstract state, then using the prediction function to predict policies and value estimates, and the dynamics function with the sampled actions to predict new abstract states and rewards. The supervised labels will be the sampled policies, value estimates and rewards. The loss is calculated at each timestep by comparing predicted versus actual policies, values and rewards. This also means, gradients are computed with respect to time (BPTT).
+
+### Efficiency
+
+> "Surprisingly, and in contrast to previous work, even with only 6 simulations per move – fewer than the number of actions – MuZero learned an effective policy and improved rapidly." (muzero - Silver, 2020, pg.6)
+
+-> To get reasonable results with minimal compute, an MCTS simulation count equal to the number of possible actions is enough.
+
+## Evaluation
+
+### Atari
+
+> "Even with a single simulation – i.e. when selecting moves solely according to the policy network – MuZero performed well, suggesting that, by the end of training, the raw
+policy has learned to internalise the benefits of search" (muzero - Silver, 2020, pg.6)
+    
+-> During evaluation, given a trained network, it is possible to remove the dynamics network and not do any MCTS simulations, then only use the policy network to determine upcoming actions. The results by such are comparable to running tens to hundreds of MCTS simulations prior to determining a next move.
 
 # References

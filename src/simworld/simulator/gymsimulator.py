@@ -25,3 +25,10 @@ class GymSimulator(Simulator):
     @property
     def action_space(self):
         return self._instance.action_space
+    
+    @property
+    def instance(self):
+        return self._instance
+    
+    def apply(self, wrapper, **kwargs):
+        self._instance = wrapper(self._instance, **kwargs)

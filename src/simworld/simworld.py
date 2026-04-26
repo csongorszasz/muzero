@@ -40,22 +40,45 @@ class SimWorld(ABC):
 
     @abstractmethod
     def get_legal_actions(self):
-        """Returns the set of legal actions that can be taken from the current state."""
+        """Returns the set of legal actions that can be taken from the current state.
+        
+        Returns:
+            An object representing the action space. Must have a `sample()` method.
+        """
         pass
 
-    @abstractmethod
-    def policy(self, state, random=False):
-        """Returns one optimal action or a probability distribution over actions."""
-        pass
+    def policy(self, state, random=False, asm=None):
+        """Given a state, returns an action by following some policy.
+        
+        Args:
+            state: can be either of:
+                - one single state
+                - tuple of (state_history, action_history) where `action[i]` has led to `state[i]`
+            random: whether to use a random policy
+            asm: AbstractStateManager, mapping state to action by a policy, working in abstract space (e.g.: via neural networks)
+        """
+        if random:
+            return self.get_legal_actions().sample()
+        
+        if isinstance(state, tuple):
+            state_history, action_history = state
+            if not isinstance(list, state_history) or not isinstance(list, action_history):
+                raise ValueError("state tuple must contain lists (state_history, action_history)")
+            if asm is None:
+                raise ValueError("ASM (AbstractStateManager) must be provided when state is a tuple of (state_history, action_history)")
+            abs_state = asm.do_representation(state_history, action_history=action_history)
+            policy, value = asm.do_prediction(abs_state) # returns some arbitrary representation
+            policy, value = asm.nnmanager.prediction.postprocess((policy, value)) # (vector of probabilities, scalar)
+            return policy.sample()
     
+    def value(self, state):
+        """Returns the expected reward achievable from the current state until the end of the episode."""
+        # same as policy, but only returns the value prediction instead of the action
+        raise NotImplementedError
+
     @abstractmethod
     def is_final(self):
         """Returns whether the current state is a final state."""
-        pass
-
-    @abstractmethod
-    def value(self, state):
-        """Returns the expected reward achievable from the current state until the end of the episode."""
         pass
 
     @abstractmethod

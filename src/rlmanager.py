@@ -14,25 +14,26 @@ class RlManager:
         self.simworld = simworld
         self.asm = asm
 
-    def train(self, training_interval, n_episodes, n_steps, n_tree_searches, max_search_depth, action_set, minibatch_size, look_back=3):
+    def train(self, training_interval, n_episodes, n_steps, n_tree_searches, max_search_depth, action_set, minibatch_size):
+        """Runs the episode loop in training mode."""
         self.simworld.train_mode()
 
         mcts = Mcts()
         eb = EpisodeBuffer()
-        state_history = [None] * (look_back+1) # None = blank state
-        action_history = [None] * (look_back+1) # None = no-op
+        state_history = [None] * (self.asm.look_back+1) # None = blank state
+        action_history = [None] * (self.asm.look_back+1) # None = no-op
         for episode_nr in range(n_episodes):
             self.simworld.generate_initial_state()
             epidata = Episode()
             for k in range(n_steps):
                 
                 # shift history to the left
-                for j in range(look_back):
+                for j in range(self.asm.look_back):
                     state_history[j] = state_history[j+1]
                     action_history[j] = action_history[j+1]
                 # add new event to history
-                state_history[look_back] = self.simworld.cur_state
-                action_history[look_back] = ...
+                state_history[self.asm.look_back] = self.simworld.cur_state
+                action_history[self.asm.look_back] = ...
                 abs_state = self.asm.do_representation(state_history, action_history=action_history)
 
                 # intialize u-Tree root with `abs_state` [while maintaining existing subtree of `abs_state`]
@@ -68,20 +69,35 @@ class RlManager:
                 ...
     
     def act(self, episodes: int, random_policy: bool):
-        """Plays one episode."""
+        """Runs the episode loop in evaluation mode."""
         self.simworld.eval_mode()
+        
+        state_history = [None] * (self.asm.look_back+1) # None = blank state
+        action_history = [None] * (self.asm.look_back+1) # None = no-op
         mean_reward = 0
+        
         for e in range(episodes):
             self.simworld.generate_initial_state()
+            state_history[-1] = self.simworld.cur_state # init history with starting state
             total_reward = 0
             while not self.simworld.is_final():
-                action = self.simworld.policy(random=random_policy)
+                action = self.simworld.policy((state_history, action_history), random=random_policy, asm=self.asm)
+                
                 next_state, reward = self.simworld.step(action)
+                # shift history to the left
+                for j in range(self.asm.look_back):
+                    state_history[j] = state_history[j+1]
+                    action_history[j] = action_history[j+1]
+                # save new (state, action_to_state) pair to history
+                state_history[-1] = next_state
+                action_history[-1] = action
+
                 total_reward += reward
                 logger.info(f"action={action}  reward={reward}")
             mean_reward += total_reward
             logger.info("Episode ended")
             logger.info(f"Total reward: {total_reward}")
+
         mean_reward /= episodes
         logger.info(f"Mean reward over {episodes} episodes: {mean_reward}")
 

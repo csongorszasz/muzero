@@ -42,15 +42,16 @@ def train(program, trainparams):
 
 @main.command()
 @click.option("-p", "--program", type=click.Path(exists=True, dir_okay=False), help="Path to a MuZero program configuration file.", required=True)
+@click.option("-e", "--episodes", type=int, default=1, help="Number of episodes to play.")
 @click.option("-r", "--random", is_flag=True, help="Whether to use a random policy instead of the trained policy.")
-def play(program, random):
+def play(program, episodes, random):
     """Let a MuZero play.
     
     A window of a game simulator pops up and the agent should play by itself.
     """
     program_obj = Program.from_yaml(program)
     click.echo(f"Loaded program for simulator: {program_obj.config.metadata.simulator}")
-    program_obj.act(random_policy=random)
+    program_obj.act(episodes=episodes, random_policy=random)
 
 if __name__ == "__main__":
     main()

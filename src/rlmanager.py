@@ -33,17 +33,23 @@ class RlManager:
                 # do_bptt_training()
                 ...
     
-    def act(self, random_policy: bool):
+    def act(self, episodes: int, random_policy: bool):
+        # TODO REMOVE and only keep `run_episodes`
         """Plays one episode."""
         self.simworld.eval_mode()
-        self.simworld.generate_initial_state()
-        total_reward = 0
-        while not self.simworld.is_final():
-            action = self.simworld.policy(random=random_policy)
-            next_state, reward = self.simworld.step(action)
-            total_reward += reward
-            logger.info(f"action={action}  reward={reward}")
-        logger.info("Episode ended")
-        logger.info(f"Total reward: {total_reward}")
-        logger.info(f"Map history length: {len(self.simworld.map_history)}")
+        mean_reward = 0
+        for e in range(episodes):
+            self.simworld.generate_initial_state()
+            total_reward = 0
+            while not self.simworld.is_final():
+                action = self.simworld.policy(random=random_policy)
+                next_state, reward = self.simworld.step(action)
+                total_reward += reward
+                logger.info(f"action={action}  reward={reward}")
+            mean_reward += total_reward
+            logger.info("Episode ended")
+            logger.info(f"Total reward: {total_reward}")
+        mean_reward /= episodes
+        logger.info(f"Mean reward over {episodes} episodes: {mean_reward}")
+
         

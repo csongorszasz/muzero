@@ -91,10 +91,10 @@ class Program:
                 max_existing = max(max_existing, int(entry.name))
         return max_existing + 1
     
-    def act(self, random_policy: bool):
+    def act(self, episodes: int, random_policy: bool):
         """Render the game and play one episode.
         
         Args:
             random_policy: If True, uses a random policy instead of the trained policy.
         """
-        self.rlmanager.act(random_policy)
+        self.rlmanager.act(episodes, random_policy)

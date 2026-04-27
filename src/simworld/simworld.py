@@ -1,5 +1,7 @@
 from abc import abstractmethod, ABC
 from .simulator.simulator import Simulator
+import jax
+import numpy as np
 
 class SimWorld(ABC):
     """Base class for a simulated world.
@@ -64,13 +66,17 @@ class SimWorld(ABC):
         
         if isinstance(state, tuple):
             state_history, action_history = state
-            if not isinstance(list, state_history) or not isinstance(list, action_history):
+            if not isinstance(state_history, list) or not isinstance(action_history, list):
                 raise ValueError("state tuple must contain lists (state_history, action_history)")
             if asm is None:
                 raise ValueError("ASM (AbstractStateManager) must be provided when state is a tuple of (state_history, action_history)")
             abs_state = asm.do_representation(state_history, action_history=action_history)
             policy, value = asm.do_prediction(abs_state)
-            return self.get_legal_actions().sample(probability=policy)
+            # Cast and re-normalize policy
+            policy_array = np.array(policy, dtype=np.float64)
+            policy_array = policy_array / policy_array.sum()
+            action = self.get_legal_actions().sample(probability=policy_array)
+            return action
             
         raise ValueError("Expected state to be either a single state or a tuple of (state_history, action_history).")
     
@@ -95,6 +101,10 @@ class SimWorld(ABC):
         pass
 
     @abstractmethod
-    def eval_mode(self):
-        """Puts the environment in evaluation mode, if applicable."""
+    def eval_mode(self, no_human_render=False):
+        """Puts the environment in evaluation mode, if applicable.
+        
+        Args:
+            no_human_render: whether to disable human render mode
+        """
         pass

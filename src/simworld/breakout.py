@@ -1,6 +1,8 @@
 from .simworld import SimWorld
 from .simulator.gymsimulator import GymSimulator
+from gymnasium.wrappers import ResizeObservation, RescaleObservation, DtypeObservation
 import ale_py
+import numpy as np
 
 class Breakout(SimWorld):
     def init_simulator(self, **kwargs):
@@ -15,7 +17,11 @@ class Breakout(SimWorld):
         }
         for key, value in kwargs.items():
             simulator_kwargs[key] = value
-        return GymSimulator(id, **simulator_kwargs)
+        sim = GymSimulator(id, **simulator_kwargs)
+        sim.apply(ResizeObservation, shape=(96, 96))
+        sim.apply(DtypeObservation, dtype=np.float32)
+        sim.apply(RescaleObservation, min_obs=0, max_obs=1)
+        return sim
 
     def generate_initial_state(self):
         obs, self.info = self.simulator.reset()
@@ -36,5 +42,8 @@ class Breakout(SimWorld):
     def train_mode(self):
         self.reset_simulator(render_mode="rgb_array")
 
-    def eval_mode(self):
-        self.reset_simulator(render_mode="human")
+    def eval_mode(self, no_human_render=False):
+        if no_human_render:
+            self.reset_simulator(render_mode="rgb_array")
+        else:
+            self.reset_simulator(render_mode="human")

@@ -3,9 +3,10 @@ from functools import partial
 from .resblock import ResBlock
 from ..neuralnetwork import NeuralNetwork
 import jax.numpy as jnp
+import jax
 
 class Representation(nnx.Module, NeuralNetwork):
-    LOOK_BACK = 32
+    LOOK_BACK = 31
     ACTION_SPACE_SIZE = 18
 
     """A representation network implementation crafted for Atari 2600 environments."""
@@ -46,15 +47,16 @@ class Representation(nnx.Module, NeuralNetwork):
         
         Args:
             state_history: list of most recent states in shape. Each state is a 96x96 RGB frame, with pixel values scaled between [0,1]. `None` states are blank states, which should be replaced with zero-arrays.
-            action_history: list of most recent actions, that led to the states in `state_history`. Each action is an integer.
+            action_history: list of most recent actions, that led to the states in `state_history`. Each action is an integer. `None` actions are no-ops, which should be replaced with the corresponding action.
         """
         blank_state = jnp.zeros((96, 96, 3), dtype=jnp.float32)
         state_history_filled = [blank_state if s is None else s for s in state_history]
         states = jnp.array(state_history_filled)
-        states = jnp.permute_dims(states, (1, 2, 0, 3)) # (B,H,W,C) -> (H,W,B,C)
-        B, H, W, C = states.shape
-        states = jnp.reshape(H, W, B*C) # stacked frames
-        actions = jnp.stack((jnp.zeros((H, W), dtype=jnp.float32) + a/self.ACTION_SPACE_SIZE for a in action_history), axis=-1) # stacked bias planes
+        F, H, W, C = states.shape
+        states = jnp.permute_dims(states, (1, 2, 0, 3)) # (F,H,W,C) -> (H,W,F,C)
+        states = jnp.reshape(states, (H, W, F*C)) # stacked frames
+        action_history_filled = [0 if a is None else a for a in action_history]
+        actions = jnp.stack([jnp.zeros((H, W), dtype=jnp.float32) + a/self.ACTION_SPACE_SIZE for a in action_history_filled], axis=-1) # stacked bias planes
         x = jnp.concatenate((states, actions), axis=-1)
         return x
 

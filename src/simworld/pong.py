@@ -2,6 +2,8 @@ from .simworld import SimWorld
 from .simulator.gymsimulator import GymSimulator
 import ale_py
 from gymnasium.wrappers import ResizeObservation, RescaleObservation, DtypeObservation
+import numpy as np
+from loguru import logger
 
 class Pong(SimWorld):
     def init_simulator(self, **kwargs):
@@ -18,7 +20,7 @@ class Pong(SimWorld):
             simulator_kwargs[key] = value
         sim = GymSimulator(id, **simulator_kwargs)
         sim.apply(ResizeObservation, shape=(96, 96))
-        sim.apply(DtypeObservation, dtype="float32")
+        sim.apply(DtypeObservation, dtype=np.float32)
         sim.apply(RescaleObservation, min_obs=0, max_obs=1)
         return sim
 
@@ -41,5 +43,8 @@ class Pong(SimWorld):
     def train_mode(self):
         self.reset_simulator(render_mode="rgb_array")
 
-    def eval_mode(self):
-        self.reset_simulator(render_mode="human")
+    def eval_mode(self, no_human_render=False):
+        if no_human_render:
+            self.reset_simulator(render_mode="rgb_array")
+        else:
+            self.reset_simulator(render_mode="human")

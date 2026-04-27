@@ -2,7 +2,7 @@ from .simworld.simworld import SimWorld
 from .abstractstatemanager.abstractstatemanager import AbstractStateManager
 from .mcts import Mcts
 from .episode.episodebuffer import EpisodeBuffer, Episode
-from loguru import logger
+import jax 
 
 class RlManager:
     """Reinforcement Learning Manager.
@@ -68,15 +68,16 @@ class RlManager:
                 # do_bptt_training()
                 ...
     
-    def act(self, episodes: int, random_policy: bool):
+    def act(self, episodes: int, random_policy: bool, no_human_render: bool):
         """Runs the episode loop in evaluation mode."""
-        self.simworld.eval_mode()
+        self.simworld.eval_mode(no_human_render=no_human_render)
         
         state_history = [None] * (self.asm.look_back+1) # None = blank state
         action_history = [None] * (self.asm.look_back+1) # None = no-op
         mean_reward = 0
         
         for e in range(episodes):
+            jax.debug.print("Starting episode nr. {e}", e=e)
             self.simworld.generate_initial_state()
             state_history[-1] = self.simworld.cur_state # init history with starting state
             total_reward = 0
@@ -93,12 +94,10 @@ class RlManager:
                 action_history[-1] = action
 
                 total_reward += reward
-                logger.info(f"action={action}  reward={reward}")
             mean_reward += total_reward
-            logger.info("Episode ended")
-            logger.info(f"Total reward: {total_reward}")
+            jax.debug.print("Episode ended.\nTotal reward: {tr}", tr=total_reward)
 
         mean_reward /= episodes
-        logger.info(f"Mean reward over {episodes} episodes: {mean_reward}")
+        jax.debug.print("Mean reward over {episodes} episodes: {mean_reward}", episodes=episodes, mean_reward=mean_reward)
 
         

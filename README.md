@@ -233,4 +233,58 @@ policy has learned to internalise the benefits of search" (muzero - Silver, 2020
     
 -> During evaluation, given a trained network, it is possible to remove the dynamics network and not do any MCTS simulations, then only use the policy network to determine upcoming actions. The results by such are comparable to running tens to hundreds of MCTS simulations prior to determining a next move.
 
+# Performance measurements
+
+## Evaluation mode
+
+## 2026/04/27
+
+Hardware:
+```
+CPU: i5-12450H 8-core
+GPU: RTX 3050 4GB (laptop)
+```
+
+Neural networks:
+```
+Representation: original size (as in the MuZero paper)
+Dynamics: not used (no MCTS)
+Prediction: large version, a.k.a. with residual blocks (as in the AlphaGo Zero paper)
+```
+
+
+- Pong
+    - frameskip: no
+    - window rendering: no
+    - random network weights
+    - 1 episode
+    - reward: -20 (won 1 round)
+    - execution time:
+        `
+        real    6m16.039s
+        user    7m13.719s
+        sys     1m38.016s
+        `
+    - comments:
+        - sparse rewards
+        - long episodes (21 rounds)
+
+- Breakout
+    - frameskip: no
+    - window rendering: no
+    - random network weights
+    - 1 episode
+    - reward: 0 (no ball contact)
+    - execution time:
+        `
+        real    0m54.243s
+        user    1m3.684s
+        sys     0m15.650s
+        `
+    - comments: 
+        - denser rewards (initially, nearly every ball contact leads to a block hit, which is rewarded)
+        - shorter episodes (5 rounds)
+
+> From the above, it seems Breakout would take less time to train.
+
 # References

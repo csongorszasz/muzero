@@ -6,7 +6,7 @@ class Prediction(nnx.Module, NeuralNetwork):
     """A prediction network implementation crafted for Atari 2600 environments."""
     def __init__(self, rngs: nnx.Rngs):
         super().__init__()
-        self.conv1 = nnx.Conv(3, 256, (3,3), 1, padding="SAME", rngs=rngs)
+        self.conv1 = nnx.Conv(256, 256, (3,3), 1, padding="SAME", rngs=rngs)
         self.bn1 = nnx.BatchNorm(256, rngs=rngs)
         self.res = nnx.List([ResBlock(256, 256, rngs=rngs) for _ in range(15)])
         
@@ -27,11 +27,13 @@ class Prediction(nnx.Module, NeuralNetwork):
             x = r(x)
         policy = nnx.relu(self.bn2(self.conv2(x))) # 6x6x256
         policy = self.conv3(policy) # 6x6x1
-        policy = policy.reshape((policy.shape[0], -1)) # flatten
+        # policy = policy.reshape((policy.shape[0], -1)) # !! THIS SHOULD BE USED WHEN THE 'BATCH' DIMENSION EXISTS !!
+        policy = policy.reshape((36,)) # flatten # TODO make BATCH-compatible
         policy = self.fc1(policy)
         value = nnx.relu(self.bn3(self.conv4(x))) # 6x6x1
-        value = value.reshape((value.shape[0], -1)) # flatten
-        value = nnx.tanh(self.fc3(nnx.relu(self.fc2(value)))) # scalar
+        # value = value.reshape((value.shape[0], -1)) # flatten # !! THIS SHOULD BE USED WHEN THE 'BATCH' DIMENSION EXISTS !!
+        value = value.reshape((36,))
+        value = nnx.tanh(self.fc3(nnx.relu(self.fc2(value)))) # scalar # TODO make BATCH-compatible
         return policy, value
 
     def save_params(self):

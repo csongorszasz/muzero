@@ -13,7 +13,6 @@ class AbstractStateManager:
         if nn_config is None:
             raise ValueError("Must provide a NNManagerConfig config to use an AbstractStateManager.")
         
-        self._look_back = 5 # number of history timesteps for representation function input
 
         rngs = nnx.Rngs(rng_seed)
         # TODO: instantiate NNs via the config object to enable flexibility between different types of simworlds, like switching from atari to chess
@@ -24,10 +23,10 @@ class AbstractStateManager:
             Prediction(rngs=rngs)
         )
         # TODO load params from file
-    
-    @property
+
+    @property    
     def look_back(self):
-        return self._look_back
+        return self.nnmanager.representation.LOOK_BACK
     
     def do_representation(self, state_history, action_history=None):
         """
@@ -39,11 +38,11 @@ class AbstractStateManager:
         Returns:
             abs_state: the abstract state representation of the given history
 
-        Includes preprocessing and postprocessing steps.
+        Includes preprocessing. Does not include postprocessing.
         """
         x = self.nnmanager.representation.preprocess(state_history, action_history=action_history)
         y = self.nnmanager.representation(x)
-        return self.nnmanager.representation.postprocess(y)
+        return y
 
     def do_dynamics(self, abs_state, action):
         pass
@@ -54,9 +53,11 @@ class AbstractStateManager:
         Returns:
             policy, value: the policy and value predictions for the given abstract state
 
-        Does not include preprocessing and postprocessing steps for the prediction function. They can be performed separately by the caller.
+        Includes postprocessing. Does not include preprocessing.
         """
-        return self.nnmanager.prediction(abs_state)
+        y = self.nnmanager.prediction(abs_state)
+        y = self.nnmanager.prediction.postprocess(y)
+        return y
 
     def get_legal_actions(self):
         pass

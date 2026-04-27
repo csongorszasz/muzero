@@ -1,7 +1,7 @@
 from .simworld import SimWorld
 from .simulator.gymsimulator import GymSimulator
 import ale_py
-from gymnasium.wrappers import AtariPreprocessing
+from gymnasium.wrappers import ResizeObservation, RescaleObservation, DtypeObservation
 
 class Pong(SimWorld):
     def init_simulator(self, **kwargs):
@@ -17,7 +17,9 @@ class Pong(SimWorld):
         for key, value in kwargs.items():
             simulator_kwargs[key] = value
         sim = GymSimulator(id, **simulator_kwargs)
-        sim.apply(AtariPreprocessing, screen_size=96, scale_obs=True)
+        sim.apply(ResizeObservation, shape=(96, 96))
+        sim.apply(DtypeObservation, dtype="float32")
+        sim.apply(RescaleObservation, min_obs=0, max_obs=1)
         return sim
 
     def generate_initial_state(self):

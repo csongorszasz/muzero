@@ -17,7 +17,6 @@ class TrainingConfig(StrictConfigModel):
     max_search_depth: int = 10
     action_set: list[int] = Field(default_factory=lambda: [0])
     batch_size: int = 1
-    look_back: int = 3
 
     @classmethod
     def default(cls) -> TrainingConfig:

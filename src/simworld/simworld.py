@@ -69,8 +69,7 @@ class SimWorld(ABC):
             if asm is None:
                 raise ValueError("ASM (AbstractStateManager) must be provided when state is a tuple of (state_history, action_history)")
             abs_state = asm.do_representation(state_history, action_history=action_history)
-            policy, value = asm.do_prediction(abs_state) # (logits, scalar)
-            policy, value = asm.nnmanager.prediction.postprocess((policy, value)) # (probabilities, scalar)
+            policy, value = asm.do_prediction(abs_state)
             return self.get_legal_actions().sample(probability=policy)
             
         raise ValueError("Expected state to be either a single state or a tuple of (state_history, action_history).")

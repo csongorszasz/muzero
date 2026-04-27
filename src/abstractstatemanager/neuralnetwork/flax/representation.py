@@ -2,8 +2,12 @@ from flax import nnx
 from functools import partial
 from .resblock import ResBlock
 from ..neuralnetwork import NeuralNetwork
+import jax.numpy as jnp
 
 class Representation(nnx.Module, NeuralNetwork):
+    LOOK_BACK = 32
+    ACTION_SPACE_SIZE = 18
+
     """A representation network implementation crafted for Atari 2600 environments."""
     def __init__(self, rngs: nnx.Rngs):
         super().__init__()
@@ -41,11 +45,18 @@ class Representation(nnx.Module, NeuralNetwork):
         """Concatenates the state and action history into a single tensor that can be fed into the representation network.
         
         Args:
-            state_history: list of most recent states. Each state is a 96x96 RGB frame.
+            state_history: list of most recent states in shape. Each state is a 96x96 RGB frame, with pixel values scaled between [0,1]. `None` states are blank states, which should be replaced with zero-arrays.
             action_history: list of most recent actions, that led to the states in `state_history`. Each action is an integer.
         """
-        
-        raise NotImplementedError
+        blank_state = jnp.zeros((96, 96, 3), dtype=jnp.float32)
+        state_history_filled = [blank_state if s is None else s for s in state_history]
+        states = jnp.array(state_history_filled)
+        states = jnp.permute_dims(states, (1, 2, 0, 3)) # (B,H,W,C) -> (H,W,B,C)
+        B, H, W, C = states.shape
+        states = jnp.reshape(H, W, B*C) # stacked frames
+        actions = jnp.stack((jnp.zeros((H, W), dtype=jnp.float32) + a/self.ACTION_SPACE_SIZE for a in action_history), axis=-1) # stacked bias planes
+        x = jnp.concatenate((states, actions), axis=-1)
+        return x
 
     def postprocess(self, y):
         raise NotImplementedError

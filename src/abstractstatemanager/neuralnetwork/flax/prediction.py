@@ -47,10 +47,10 @@ class Prediction(nnx.Module, NeuralNetwork):
         """
         
         Args:
-            y: (policy, value), policy is expected as a vector of logits
+            y: (policy, value)=(vector of logits, scalar)
 
         Returns:
-            policy, value: policy is transformed to a vector of probabilities via softmax, value is unchanged
+            policy, value: (vector of probabilities, unchanged)
         """
         policy, value = y
         return nnx.softmax(policy), value

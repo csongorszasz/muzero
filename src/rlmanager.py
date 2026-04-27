@@ -3,6 +3,7 @@ from .abstractstatemanager.abstractstatemanager import AbstractStateManager
 from .mcts import Mcts
 from .episode.episodebuffer import EpisodeBuffer, Episode
 import jax 
+import time
 
 class RlManager:
     """Reinforcement Learning Manager.
@@ -76,11 +77,14 @@ class RlManager:
         action_history = [None] * (self.asm.look_back+1) # None = no-op
         mean_reward = 0
         
+        
         for e in range(episodes):
             jax.debug.print("Starting episode nr. {e}", e=e)
             self.simworld.generate_initial_state()
             state_history[-1] = self.simworld.cur_state # init history with starting state
             total_reward = 0
+            total_steps = 0
+            start_time = time.time()
             while not self.simworld.is_final():
                 action = self.simworld.policy((state_history, action_history), random=random_policy, asm=self.asm)
                 
@@ -94,8 +98,13 @@ class RlManager:
                 action_history[-1] = action
 
                 total_reward += reward
+                total_steps += 1
+            end_time = time.time()
+            fps = total_steps / (end_time - start_time)
             mean_reward += total_reward
-            jax.debug.print("Episode ended.\nTotal reward: {tr}", tr=total_reward)
+            jax.debug.print("Episode ended.\nTotal reward: {tr}\nTotal steps: {ts}\nFPS: {fps:.2f}", tr=total_reward, ts=total_steps, fps=fps)
+        
+        
 
         mean_reward /= episodes
         jax.debug.print("Mean reward over {episodes} episodes: {mean_reward}", episodes=episodes, mean_reward=mean_reward)

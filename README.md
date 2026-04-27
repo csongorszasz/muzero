@@ -152,6 +152,7 @@ Scales target rewards using an invertible transform $h$.
 that preserve the resolution but reduce the number of planes, followed by a fully connected layer to the size of the
 output." (muzero - Silver, 2020, p.14)
 
+
 - Input: 6x6x256
 - conv (3x3, 128 planes, stride 1)
 - batch norm
@@ -160,14 +161,9 @@ output." (muzero - Silver, 2020, p.14)
     - policy head
         - conv (1x1, 1 planes, stride 1)
         - fully connected (18 units)
-        - softmax (?)
-            - **do we leave the logits untouched?**
+        - (softmax)
     - value head
         - conv (1x1, stride 1)
-        - batch norm
-        - relu
-        - fully connected (256 units)
-        - relu
         - fully connected (1 unit)
         - tanh
 
@@ -197,8 +193,7 @@ followed by a rectified linear layer of size 256 and a tanh-linear layer of size
         - relu
         - conv (1x1, 1 planes, stride 1)
         - fully connected (18 units)
-        - softmax (?)
-            - **do we leave the logits untouched?**
+        - (softmax)
     - value head
         - conv (1x1, stride 1)
         - batch norm
@@ -237,7 +232,7 @@ policy has learned to internalise the benefits of search" (muzero - Silver, 2020
 
 ## Evaluation mode
 
-## 2026/04/27
+### 2026/04/27
 
 Hardware:
 ```
@@ -252,39 +247,44 @@ Dynamics: not used (no MCTS)
 Prediction: large version, a.k.a. with residual blocks (as in the AlphaGo Zero paper)
 ```
 
-
+Runs:
 - Pong
     - frameskip: no
     - window rendering: no
     - random network weights
     - 1 episode
-    - reward: -20 (won 1 round)
-    - execution time:
-        `
-        real    6m16.039s
-        user    7m13.719s
-        sys     1m38.016s
-        `
-    - comments:
-        - sparse rewards
-        - long episodes (21 rounds)
+    ```
+    Total steps: 3687
+    FPS: 10.49
+    ```
 
 - Breakout
     - frameskip: no
     - window rendering: no
     - random network weights
     - 1 episode
-    - reward: 0 (no ball contact)
-    - execution time:
-        `
-        real    0m54.243s
-        user    1m3.684s
-        sys     0m15.650s
-        `
-    - comments: 
-        - denser rewards (initially, nearly every ball contact leads to a block hit, which is rewarded)
-        - shorter episodes (5 rounds)
+    ```
+    Total steps: 486
+    FPS: 9.07
+    ```
 
-> From the above, it seems Breakout would take less time to train.
+Change in the neural networks:
+```
+Prediction: small version, a.k.a. without residual blocks (as in the AlphaGo Zero paper)
+```
+
+- Breakout
+    ```
+    Total steps: 785
+    FPS: 20.90
+    ```
+    
+- Pong
+    ```
+    Total steps: 3056
+    FPS: 23.83
+    ```
+
+> 2x higher FPS
 
 # References

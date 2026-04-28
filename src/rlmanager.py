@@ -1,6 +1,6 @@
 from .simworld.simworld import SimWorld
 from .abstractstatemanager.abstractstatemanager import AbstractStateManager
-from .mcts import Mcts
+from .mcts.mcts import Mcts
 from .episode.episodebuffer import EpisodeBuffer, Episode
 import jax 
 import time
@@ -15,53 +15,58 @@ class RlManager:
         self.simworld = simworld
         self.asm = asm
 
-    def train(self, training_interval, n_episodes, n_steps, n_tree_searches, max_search_depth, action_set, minibatch_size):
+        self.rngkey = jax.random.PRNGKey(0)
+
+    def train(self, training_interval, n_episodes, n_steps, n_tree_searches, max_search_depth, discount, minibatch_size):
         """Runs the episode loop in training mode."""
         self.simworld.train_mode()
 
-        mcts = Mcts()
+        mcts = Mcts(self.asm.action_space_size, self.rngkey)
         eb = EpisodeBuffer()
         state_history = [None] * (self.asm.look_back+1) # None = blank state
         action_history = [None] * (self.asm.look_back+1) # None = no-op
+        mean_reward = 0
+
         for episode_nr in range(n_episodes):
             self.simworld.generate_initial_state()
+            state_history[-1] = self.simworld.cur_state
             epidata = Episode()
+            total_reward = 0
+            start_time = time.time()
+
             for k in range(n_steps):
+                if self.simworld.is_final():
+                    jax.debug.print("Early termination of episode at step {k} (instead of {n})", k=k+1, n=n_steps)
+                    break
                 
+                abs_state = self.asm.do_representation(state_history, action_history=action_history)
+                mcts.init_root(abs_state)
+                for m in range(n_tree_searches):
+                    leaf, depth = mcts.search_leaf()
+                    mcts.expand(leaf, self.asm.do_dynamics, self.asm.do_prediction)
+                    random_child = mcts.get_random_child(leaf)
+                    rewards = mcts.rollout(random_child, max_search_depth - depth, self.asm.do_dynamics, self.asm.do_prediction)
+                    mcts.backprop(random_child, mcts.root, rewards, discount)
+                
+                policy, root_value = mcts.predict()
+                action = jax.random.choice(self.rngkey, self.asm.action_space_size, p=policy)
+                cur_state = self.simworld.cur_state
+                next_state, reward = self.simworld.step(action)
+
                 # shift history to the left
                 for j in range(self.asm.look_back):
                     state_history[j] = state_history[j+1]
                     action_history[j] = action_history[j+1]
-                # add new event to history
-                state_history[self.asm.look_back] = self.simworld.cur_state
-                action_history[self.asm.look_back] = ...
-                abs_state = self.asm.do_representation(state_history, action_history=action_history)
+                # save new (state, action_to_state) pair to history
+                state_history[-1] = next_state
+                action_history[-1] = action
 
-                # intialize u-Tree root with `abs_state` [while maintaining existing subtree of `abs_state`]
-                ...
-                for m in range(n_tree_searches):
-                    # select
-                    ...
-                    # expand
-                    ...
-                    # backup
-                    ...
-                
-                # get normalized policy pi_k of u-Tree across all arcs emanating from root
-                policy = ...
-
-                # get value of root node
-                root_value = ...
-
-                # sample action from policy pi_k
-                action = ...
-
-                # simulate one game step using sampled action
-                cur_state = self.simworld.cur_state
-                next_state, reward = ...
-                ...
-
+                total_reward += reward
                 epidata.append(cur_state, action, policy, root_value, reward)
+            
+            end_time = time.time()
+            fps = n_steps / (end_time - start_time)
+            jax.debug.print("End of episode. [total_reward={tr}  fps={fps:.2f}]", tr=total_reward, fps=fps)
             
             eb.append(epidata)
 
@@ -82,6 +87,7 @@ class RlManager:
             jax.debug.print("Starting episode nr. {e}", e=e)
             self.simworld.generate_initial_state()
             state_history[-1] = self.simworld.cur_state # init history with starting state
+            # jax.debug.print("Initial state: {s}", s=self.simworld.cur_state.shape)
             total_reward = 0
             total_steps = 0
             start_time = time.time()

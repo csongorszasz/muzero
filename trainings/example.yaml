@@ -3,5 +3,6 @@ episode_steps: 1
 training_interval: 1 # how frequently to update the composite neural nets
 mcts_searches: 1 # number of searches in the u-MCTS tree (u-Tree)
 max_search_depth: 1 # in a u-Tree
+discount: 0.997 # for Atari
 action_set: [0] # complete set of actions
 batch_size: 1

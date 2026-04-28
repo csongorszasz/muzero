@@ -1,0 +1,142 @@
+from .node import Node
+import jax
+import jax.numpy as jnp
+from typing import Any
+from collections import deque
+
+class Mcts:
+    """Monte Carlo Tree Search.
+    
+    Acts as a standard MCTS, only in abstract state space.
+    """
+
+    def __init__(self, action_space_size: int, rngkey: jax.random.PRNGKey):
+        self.root = None
+        self.size = 0
+        self.action_space_size = action_space_size
+
+        self.rngkey = rngkey
+
+        ### edge statistics (key: (state, action))
+        self.visit_count = dict()
+        self.q_value = dict()
+        self.proba = dict()
+        self.reward = dict()
+        self.state_transition = dict()
+
+        # pUCT constants
+        self.c1 = 1.25
+        self.c2 = 19652
+
+    def init_root(self, value):
+        """Initializes the tree root as an abstract state, having no children.
+        
+        Differing from regular MCTS, the root is always initialized with no children, assuming no reusable subtree from previous tree searches.
+        Since the number of states is infinite in abstract space, state repetition is impossible. 
+        The root abstract state must be a novel state that has not yet been visited in the current simulation rounds.
+        
+        One good reason being that the root internal state is a representation of real states, but the rest of the nodes are
+        all created via transitioning in hidden space. They are no longer connected to the real environment, so they cannot 
+        possibly form the next root of the tree which would be connected to the real state space.
+        """
+        self.root = Node(id=self.size, value=value)
+        self.size += 1
+
+    def add_leaf(self, new_node_value: Any, parent: Node, action: int, reward: float, policy_prior: list):
+        # link to tree
+        self.size += 1
+        new_node = Node(id=self.size, value=new_node_value, parent=parent)
+        
+        # init edge stats
+        edge = (parent.id, action)
+        self.visit_count[edge] = 0
+        self.q_value[edge] = 0.0
+        self.proba[edge] = policy_prior[action]
+        self.reward[edge] = reward
+        self.state_transition[edge] = new_node
+
+    def search_leaf(self):
+        """Uses the tree policy to get to a leaf node.
+        
+        Returns: (leaf node, depth)
+        """
+        cur_node = self.root
+        depth = 0
+        while not cur_node.leaf:
+            action = self._tree_policy(cur_node)
+            cur_node = self.state_transition[(cur_node.id, action)]
+            depth += 1
+        return cur_node, depth
+
+    def _tree_policy(self, state: Node):
+        next_action = -jnp.inf
+        for a in range(self.action_space_size):
+            cur_edge = (state.id, a)
+            sum_all_visit_counts = sum([self.visit_count[(state.id, b)] for b in range(self.action_space_size)])
+            action_val = (self.q_value[cur_edge]
+                            + self.proba[cur_edge] * sum_all_visit_counts / (1 + self.visit_count[cur_edge]) 
+                            * (self.c1 * jnp.log((sum_all_visit_counts + self.c2 + 1) / self.c2)))
+            next_action = max(next_action, action_val)
+        return next_action
+
+    def expand(self, leaf, dynamics_func, prediction_func):
+        """Expands leaf with a new child for every possible action."""
+        policy_prior, _ = prediction_func(leaf.value)
+        for action in range(self.action_space_size):
+            new_state, reward = dynamics_func(leaf.value, action)
+            self.add_leaf(new_state, leaf, action, reward, policy_prior)
+
+    def get_random_child(self, node):
+        action = jax.random.choice(self.rngkey, self.action_space_size)
+        return self.state_transition[(node.id, action)]
+
+    def rollout(self, node, depth, dynamics_func, prediction_func):
+        """Performs rollout of a given depth, and returns a list of rewards along the trajectory."""
+        state = node.value
+        rewards = deque()
+        for _ in range(depth):
+            policy, _ = prediction_func(state)
+            action = jax.random.choice(self.rngkey, self.action_space_size, p=policy)
+            state, reward = dynamics_func(state, action)
+            rewards.append(reward)
+        policy, value = prediction_func(state)
+        rewards.append(value)
+        return rewards
+
+    def backprop(self, node, goal_node, rewards: deque, discount: float):
+        """Backpropagate final-state evaluations back to the tree root."""
+        G = 0.0
+        factor = 1
+        for i in range(rewards-1):
+            G += factor * rewards[i]
+            factor *= discount
+        G += factor * rewards[-1]
+        edge = self.get_edge(node, node.parent)
+        self.q_value[edge] = (self.visit_count[edge] * self.q_value[edge] + G) / (self.visit_count[edge] + 1)
+        self.visit_count[edge] += 1
+        if node.id != goal_node.id:
+            rewards.appendleft(self.reward[edge])
+            self.backprop(node.parent, goal_node, rewards)
+
+    def get_edge(self, node, parent):
+        for a in range(self.action_space_size):
+            edge = (parent.id, a)
+            if self.state_transition[edge].id == node.id:
+                return edge
+        raise ValueError(f"node '{node.id}' is not a child of '{parent.id}'.")
+
+    def get_policy_from_root_edge_visit_counts(self):
+        policy = [self.visit_count[(self.root.id, a)] for a in range(self.action_space_size)]
+        sum_ = sum(policy)
+        policy = [p / sum_ for p in policy]
+        return policy
+    
+    def get_root_value(self, target_policy):
+        value = 0
+        for a in range(self.action_space_size):
+            value += target_policy[a] * self.q_value[(self.root.id, a)]
+        return value
+
+    def predict(self):
+        """Returns the recommended policy and an evaluation of the root."""
+        return self.get_policy_from_root_edge_visit_counts(), self.get_root_value()

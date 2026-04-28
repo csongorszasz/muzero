@@ -38,6 +38,7 @@ episode_steps: .
 training_interval: . # neural net weight update frequency
 mcts_searches: . # number of searches in the u-MCTS tree (u-Tree)
 max_search_depth: . # in a u-Tree
+discount: . # discount factor
 action_set: . # complete set of actions
 batch_size: .
 ```

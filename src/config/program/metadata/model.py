@@ -11,6 +11,8 @@ from .trained import ProgramTrainedStatsConfig
 class ProgramMetadataConfig(StrictConfigModel):
     created: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     simulator: str = Field()
+    full_action_space: bool = Field(default=False)
+    grayscale: bool = Field(default=False)
     trained: ProgramTrainedStatsConfig = Field(default_factory=ProgramTrainedStatsConfig)
 
     @classmethod

@@ -14,8 +14,10 @@ class SimWorld(ABC):
     """
     registry = {}
 
-    def __init__(self):
+    def __init__(self, full_action_space: bool, grayscale: bool):
         super().__init__()
+        self.full_action_space = full_action_space
+        self.grayscale = grayscale
         self.simulator = self.init_simulator()
         self.map_history = list() # list of (state, action, new_state, reward)
         self.cur_state = None
@@ -26,8 +28,8 @@ class SimWorld(ABC):
         cls.registry[cls.__name__] = cls
 
     @classmethod
-    def load(cls, sim_id: str):
-        return cls.registry[sim_id]()
+    def load(cls, sim_id: str, full_action_space: bool, grayscale: bool):
+        return cls.registry[sim_id](full_action_space, grayscale)
     
     @abstractmethod
     def init_simulator(self, **kwargs) -> Simulator:
@@ -49,6 +51,10 @@ class SimWorld(ABC):
             The `sample()` method should take an optional `probability` argument, which is a list of probabilities for each action, 
             and return a random action according to the distribution. If `probability` is not provided, it should return a uniformly random action.
         """
+        pass
+
+    @abstractmethod
+    def get_action_space_size(self):
         pass
 
     def policy(self, state, random=False, asm=None):
@@ -75,6 +81,7 @@ class SimWorld(ABC):
             # Cast and re-normalize policy
             policy_array = np.array(policy, dtype=np.float64)
             policy_array = policy_array / policy_array.sum()
+            # jax.debug.print("Policy: {pa}", pa=policy_array)
             action = self.get_legal_actions().sample(probability=policy_array)
             return action
             

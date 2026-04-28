@@ -8,7 +8,7 @@ from .config.training import TrainingConfig
 from .config.program.model import ProgramConfig
 from .rlmanager import RlManager
 from .simworld.simworld import SimWorld
-from .abstractstatemanager import AbstractStateManager, NeuralNetworkManager
+from .abstractstatemanager import AbstractStateManager
 
 class Program:
     PROGRAM_FILE_NAME = "program.yaml"
@@ -22,10 +22,9 @@ class Program:
     def __init__(self, config: ProgramConfig):
         self.config = config
 
-        self.rlmanager = RlManager(
-            SimWorld.load(config.metadata.simulator), 
-            AbstractStateManager(self.config.nnmanager)
-        )
+        simworld = SimWorld.load(config.metadata.simulator, config.metadata.full_action_space, config.metadata.grayscale) 
+        asm = AbstractStateManager(action_space_size=simworld.get_action_space_size(), grayscale=config.metadata.grayscale, nn_config=self.config.nnmanager)
+        self.rlmanager = RlManager(simworld, asm)
 
     @classmethod
     def create_default(cls, simulator: str) -> Program:

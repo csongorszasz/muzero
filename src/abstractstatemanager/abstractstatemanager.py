@@ -1,7 +1,6 @@
 from ..config import NNManagerConfig
-from .neuralnetwork import NeuralNetworkManager, Representation, Dynamics, Prediction
+from .neuralnetwork import NeuralNetworkManager
 from typing import Optional
-from flax import nnx
 
 class AbstractStateManager:
     """Manager for operating in abstract space.
@@ -9,24 +8,16 @@ class AbstractStateManager:
     Current mappings are performed via neural networks.
     """
 
-    def __init__(self, nn_config: Optional[NNManagerConfig] = None, rng_seed=0):
+    def __init__(self, action_space_size: int, grayscale: bool, nn_config: Optional[NNManagerConfig] = None):
         if nn_config is None:
             raise ValueError("Must provide a NNManagerConfig config to use an AbstractStateManager.")
         
-
-        rngs = nnx.Rngs(rng_seed)
-        # TODO: instantiate NNs via the config object to enable flexibility between different types of simworlds, like switching from atari to chess
-        #       (the 3 NNs for chess slightly differ from those made for atari due to differing ways of representing state and action)
-        self.nnmanager = NeuralNetworkManager(
-            Representation(rngs=rngs),
-            Dynamics(rngs=rngs),
-            Prediction(rngs=rngs)
-        )
-        # TODO load params from file
+        self.action_space_size = action_space_size
+        self.nnmanager = NeuralNetworkManager.from_config(nn_config, action_space_size, grayscale)
 
     @property    
     def look_back(self):
-        return self.nnmanager.representation.LOOK_BACK
+        return self.nnmanager.representation.look_back
     
     def do_representation(self, state_history, action_history=None):
         """

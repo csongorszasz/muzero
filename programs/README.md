@@ -18,10 +18,14 @@
 metadata:
     created: . # timestamp of creation time
     simulator: . # identifier of world simulator
+    full_action_space: bool
+    grayscale: bool
     trained:
         episodes: . # training duration in episodes
         seconds: . # training duration in seconds
 nnmanager:
+    look_back: int
+    rng_seed: int
     representation: . # path to file containing parameters of representation neural net
     dynamics: . # path to file containing parameters of dynamics neural net
     prediction: . # path to file containing parameters of prediction neural net

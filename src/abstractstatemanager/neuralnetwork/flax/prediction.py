@@ -1,23 +1,34 @@
 from flax import nnx
 from ..neuralnetwork import NeuralNetwork
+from .representation import Representation
 
 class Prediction(nnx.Module, NeuralNetwork):
     """A prediction network implementation crafted for Atari 2600 environments."""
-    def __init__(self, rngs: nnx.Rngs):
+    def __init__(self, representation: Representation, rngs: nnx.Rngs):
         super().__init__()
-        self.conv1 = nnx.Conv(256, 128, (3,3), 1, padding="SAME", rngs=rngs)
-        self.bn1 = nnx.BatchNorm(128, rngs=rngs)
-        
-        self.conv2 = nnx.Conv(128, 1, (1,1), 1, padding="SAME", rngs=rngs)
-        self.fc1 = nnx.Linear(36, 18, rngs=rngs)
 
-        self.conv3 = nnx.Conv(128, 1, (1,1), 1, padding="SAME", rngs=rngs)
+        self.n_input_planes = representation.n_output_planes
+
+        self.conv1 = nnx.Conv(self.n_input_planes, self.n_input_planes // 2, (3,3), 1, padding="SAME", rngs=rngs)
+        self.bn1 = nnx.BatchNorm(self.n_input_planes // 2, rngs=rngs)
+        
+        self.conv2 = nnx.Conv(self.n_input_planes // 2, 1, (1,1), 1, padding="SAME", rngs=rngs)
+        self.fc1 = nnx.Linear(36, representation.action_space_size, rngs=rngs)
+
+        self.conv3 = nnx.Conv(self.n_input_planes // 2, 1, (1,1), 1, padding="SAME", rngs=rngs)
         self.fc2 = nnx.Linear(36, 1, rngs=rngs)
 
     def __call__(self, x):
-        """Returns policy logits and the value of the abstract state."""
-        x = nnx.relu(self.bn1(self.conv1(x))) # 6x6x128
-        policy = nnx.relu(self.conv2(x)) # 6x6x1
+        """Returns policy logits and the value of the abstract state.
+        
+        Args:
+            x: (batch_size, 6, 6, input_planes) - an abstract state representation
+                
+                input_planes = output planes of the representation network
+        """
+        # TODO  ACTUALLY MAKE INTO BATCHES
+        x = nnx.relu(self.bn1(self.conv1(x))) # 6x6
+        policy = nnx.relu(self.conv2(x)) # 6x6
         # policy = policy.reshape((policy.shape[0], -1)) # !! THIS SHOULD BE USED WHEN THE 'BATCH' DIMENSION EXISTS !!
         policy = policy.reshape((36,)) # flatten # TODO make BATCH-compatible
         policy = self.fc1(policy)

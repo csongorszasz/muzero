@@ -60,6 +60,7 @@ class Mcts:
         
         Returns: (leaf node, depth)
         """
+        jax.debug.print("MCTS selection")
         cur_node = self.root
         depth = 0
         while not cur_node.leaf:
@@ -81,6 +82,7 @@ class Mcts:
 
     def expand(self, leaf, dynamics_func, prediction_func):
         """Expands leaf with a new child for every possible action."""
+        jax.debug.print("MCTS expansion")
         policy_prior, _ = prediction_func(leaf.value)
         for action in range(self.action_space_size):
             new_state, reward = dynamics_func(leaf.value, action)
@@ -92,6 +94,7 @@ class Mcts:
 
     def rollout(self, node, depth, dynamics_func, prediction_func):
         """Performs rollout of a given depth, and returns a list of rewards along the trajectory."""
+        jax.debug.print("MCTS rollout")
         state = node.value
         rewards = deque()
         for _ in range(depth):
@@ -105,6 +108,7 @@ class Mcts:
 
     def backprop(self, node, goal_node, rewards: deque, discount: float):
         """Backpropagate final-state evaluations back to the tree root."""
+        jax.debug.print("MCTS backup")
         G = 0.0
         factor = 1
         for i in range(rewards-1):

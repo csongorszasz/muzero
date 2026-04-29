@@ -179,7 +179,7 @@ resolution 96x96 and 128 planes (32 history frames of 3 color channels each, con
 - Output:
     - state head: the output of the last residual block
     - reward head
-        - conv (1x1, stride 1)
+        - conv (1x1, 1 plane, stride 1)
         - batch norm
         - relu
         - fully connected (256 units)

@@ -21,7 +21,7 @@ class NeuralNetworkManager:
     def from_config(cls, config: NNManagerConfig, action_space_size: int, grayscale: bool):
         rngs = nnx.Rngs(config.rng_seed)
         r = Representation(config.look_back, 1 if grayscale else 3, action_space_size, rngs=rngs)
-        d = Dynamics(rngs=rngs)
+        d = Dynamics(r, rngs=rngs)
         p = Prediction(r, rngs=rngs)
         # TODO load params from file
         return cls(r, d, p)

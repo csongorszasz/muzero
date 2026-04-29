@@ -36,7 +36,16 @@ class AbstractStateManager:
         return y
 
     def do_dynamics(self, abs_state, action):
-        pass
+        """
+        
+        Returns:
+            state, reward: the next abstract state and immediate reward resulting from taking the given hypothetical action in given abstract state. Can be passed as a batch.
+
+        Includes preprocessing. Does not include postprocessing.
+        """
+        x = self.nnmanager.dynamics.preprocess(abs_state, action)
+        y = self.nnmanager.dynamics(x)
+        return y
 
     def do_prediction(self, abs_state):
         """

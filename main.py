@@ -40,6 +40,8 @@ def train(program, trainparams):
     click.echo(f"Training episodes: {training_config.episodes}")
     click.echo(f"Training run snapshot created: {run_dir}")
 
+    program_obj.train(training_config)
+
 @main.command()
 @click.option("-p", "--program", type=click.Path(exists=True, dir_okay=False), help="Path to a MuZero program configuration file.", required=True)
 @click.option("-e", "--episodes", type=int, default=1, help="Number of episodes to play.")

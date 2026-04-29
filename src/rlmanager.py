@@ -28,6 +28,7 @@ class RlManager:
         mean_reward = 0
 
         for episode_nr in range(n_episodes):
+            jax.debug.print("Episode [{e}]", e={episode_nr+1})
             self.simworld.generate_initial_state()
             state_history[-1] = self.simworld.cur_state
             epidata = Episode()
@@ -42,6 +43,7 @@ class RlManager:
                 abs_state = self.asm.do_representation(state_history, action_history=action_history)
                 mcts.init_root(abs_state)
                 for m in range(n_tree_searches):
+                    jax.debug.print("MCTS simulation [{s}]", s=m)
                     leaf, depth = mcts.search_leaf()
                     mcts.expand(leaf, self.asm.do_dynamics, self.asm.do_prediction)
                     random_child = mcts.get_random_child(leaf)
@@ -66,13 +68,14 @@ class RlManager:
             
             end_time = time.time()
             fps = n_steps / (end_time - start_time)
-            jax.debug.print("End of episode. [total_reward={tr}  fps={fps:.2f}]", tr=total_reward, fps=fps)
+            mean_reward = (mean_reward * episode_nr + total_reward) / (episode_nr + 1)
+            jax.debug.print("End of episode. [total_reward_episode={tr} mean_reward_running={mr} fps={fps:.2f}]", tr=total_reward, mr=mean_reward, fps=fps)
             
             eb.append(epidata)
 
             if episode_nr % training_interval == 0:
                 # do_bptt_training()
-                ...
+                jax.debug.print("Training...")
     
     def act(self, episodes: int, random_policy: bool, no_human_render: bool):
         """Runs the episode loop in evaluation mode."""

@@ -99,3 +99,14 @@ class Program:
             no_human_render: If True, disables human render mode.
         """
         self.rlmanager.act(episodes, random_policy, no_human_render)
+
+    def train(self, config: TrainingConfig):
+        self.rlmanager.train(
+            training_interval=config.training_interval,
+            n_episodes=config.episodes,
+            n_steps=config.steps_per_episode,
+            n_tree_searches=config.tree_searches_per_step,
+            max_search_depth=config.max_tree_search_depth,
+            discount=config.discount,
+            minibatch_size=config.minibatch_size
+        )

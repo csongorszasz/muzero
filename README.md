@@ -98,13 +98,15 @@ planes, scaled as a/18 (there are 18 total actions in Atari)." (muzero - Silver,
 
 ### Dynamics
 
-Concatenation of hidden state and action along the plane dimension.
+Concatenation of hidden state and action, along the plane dimension.
 
 > "Actions are encoded spatially in planes of the same resolution as the hidden state." (muzero - Silver, 2020, p.13)
 
 -> 6x6
 
 > "In Atari, an action is encoded as a one hot vector which is tiled appropriately into planes." (muzero - Silver, 2020, p.14)
+
+-> planes of full 0s except for one plane of full 1s
 
 ## Network architecture
 
@@ -115,10 +117,27 @@ Assume an Atari 2600 environment where the observation space is an RGB pixel gri
 > "Both the representation and dynamics function use the same architecture as AlphaZero, but with 16 instead of
 20 residual blocks. We use 3x3 kernels and 256 hidden planes for each convolution." (muzero - Silver, 2020, p.14)
 
+- How can the representation and dynamics function use the same architecture as AlphaZero if AlphaZero did not have such functions in the first place?
+    
+    - "same" probably refers to the residual body of the network, only the heads differ
+
 > "For Atari, where observations have large spatial resolution, the representation function starts with a sequence
 of convolutions with stride 2 to reduce the spatial resolution. Specifically, starting with an input observation of
 resolution 96x96 and 128 planes (32 history frames of 3 color channels each, concatenated with the corresponding
 32 actions broadcast to planes), we downsample as follows:" (muzero - Silver, 2020, p.14)
+
+#### [residual block]
+> "Each such block consists of two rectified batch-normalized convolutional layers with a skip connection." (alphazero, supplementary materials - Silver, 2018, p.16)
+
+- conv (3x3, stride 1)
+- batch norm
+- relu
+- conv (3x3, stride 1)
+- batch norm
+- skip connection
+- relu
+
+#### [the network]
 
 - Input: 96x96x128 tensor
     - 96x96 pixel resolution of preprocessed, downscaled frame
@@ -134,34 +153,31 @@ resolution 96x96 and 128 planes (32 history frames of 3 color channels each, con
 - average pooling (stride 2)
 - Output: 6x6x256
 
-> This looks like 2+3+3=8 residual blocks and not 16 as stated earlier in the paper!!! 
+> This looks like 2+3+3=8 residual blocks and not 16 as stated earlier in the paper. There are 2 possibilities from here:
+    
+    1. The downsampled state is supposed to go through 16 more residual blocks.
+    2. The downsampled state is the final result of the representation network for Atari, and the 16-block claim applies only to board games.
 
-#### [residual block]
-> "Each such block consists of two rectified batch-normalized convolutional layers with a skip connection." (alphazero, supplementary materials - Silver, 2018, p.16)
-
-- conv (3x3, stride 1)
-- batch norm
-- relu
-- conv (3x3, stride 1)
-- batch norm
-- skip connection
-- relu
+    I decide on the latter (2), since it's less computation.
 
 ### Dynamics
 
 > "Both the representation and dynamics function use the same architecture as AlphaZero, but with 16 instead of
 20 residual blocks [15]. We use 3x3 kernels and 256 hidden planes for each convolution." (muzero - Silver, 2020, p.14)
 
+> -> "AlphaZero uses the same network architecture as AlphaGo Zero" (alphazero, supplementary materials - Silver, 2018, p.16)
+
+> --> A layer-by-layer description of the network architecture used in AlphaGo Zero is found at (alphago zero - Silver, 2017, p.361-362)
+
+    Conclusion: same body as the policy network in AlphaZero, with 16 instead of 20 residual blocks, and the two heads are predicting a new state and an immediate reward instead of a policy and a value.
+
 - Input: 6x6x274(=6x6x256 + 6x6x18)
 - conv (3x3, 256 planes, stride 1)
 - batch norm
 - relu
-- 15 residual blocks (256 planes)
+- 16 residual blocks (256 planes)
 - Output:
-    - state head
-        - conv (3x3, 256 planes, stride 1)
-        - batch norm
-        - relu
+    - state head: the output of the last residual block
     - reward head
         - conv (1x1, stride 1)
         - batch norm
@@ -175,54 +191,20 @@ Scales target rewards using an invertible transform $h$.
 
 ### Prediction
 
-**v1: Without residual blocks**
-
 > "The prediction function p^k , v^k = f_θ (s^k) uses the same architecture as AlphaZero: one or two convolutional layers
 that preserve the resolution but reduce the number of planes, followed by a fully connected layer to the size of the
 output." (muzero - Silver, 2020, p.14)
 
+    - the hidden state is already processed by the representation or dynamics networks; the prediction network can thus omit having a residual body, and go straight to the heads
 
 - Input: 6x6x256
-- conv (3x3, 128 planes, stride 1)
-- batch norm
-- relu
 - Output:
     - policy head
-        - conv (1x1, 1 planes, stride 1)
-        - fully connected (18 units)
-        - (softmax)
-    - value head
-        - conv (1x1, stride 1)
-        - fully connected (1 unit)
-        - tanh
-
-**v2: With residual blocks**
-
-> "AlphaZero uses the same network architecture as AlphaGo Zero" (alphazero, supplementary materials - Silver, 2018, p.16)
-
-> -> "The neural network consists of a “body” followed by both policy and value “heads”. The
-body consists of a rectified batch-normalized convolutional layer followed by 19 residual blocks.
-Each such block consists of two rectified batch-normalized convolutional layers with a skip connection. 
-Each convolution applies 256 filters of kernel size 3x3 with stride 1. The policy head
-applies an additional rectified, batch-normalized convolutional layer, followed by a final convolution 
-of 73 filters for chess or 139 filters for shogi, or a linear layer of size 362 for Go,
-representing the logits of the respective policies described above. The value head applies an
-additional rectified, batch-normalized convolution of 1 filter of kernel size 1x1 with stride 1,
-followed by a rectified linear layer of size 256 and a tanh-linear layer of size 1." (alphazero, supplementary materials - Silver, 2018, p.16)
-
-- Input: 6x6x256
-- conv (3x3, 256 planes, stride 1)
-- batch norm
-- relu
-- 15 residual blocks (256 planes)
-- Output:
-    - policy head
-        - conv (3x3, 256 planes, stride 1)
+        - conv (1x1, 2 planes, stride 1)
         - batch norm
         - relu
-        - conv (1x1, 1 planes, stride 1)
         - fully connected (18 units)
-        - (softmax)
+        - (softmax only applied in postprocessing steps)
     - value head
         - conv (1x1, stride 1)
         - batch norm
@@ -238,9 +220,9 @@ Scales target values using an invertible transform $h$.
 
 ### Methodology
 
-Each episode is simulated by u-MCTS. Episodes are saved to a replay buffer. After all episodes are run, the replay buffer is used to create training samples for supervised learning.
+Each episode is simulated by u-MCTS. Episodes are saved to a replay buffer. After all episodes are run, the replay buffer is used to create training examples for the networks to learn on.
 
-Sample a random episode and state from the replay buffer. Gather a fixed number of preceding states and another fixed number of actions, policies, value estimates and rewards, starting from the current state. Training inputs are created by first encoding the sequence of real states into an abstract state, then using the prediction function to predict policies and value estimates, and the dynamics function with the sampled actions to predict new abstract states and rewards. The supervised labels will be the sampled policies, value estimates and rewards. The loss is calculated at each timestep by comparing predicted versus actual policies, values and rewards. This also means, gradients are computed with respect to time (BPTT).
+Sample a random episode and state from the replay buffer. Gather a fixed number of preceding states and another fixed number of actions, policies, value estimates and rewards, starting from the current state. Training inputs are created by first encoding the sequence of real states into an abstract state, then using the prediction function to predict policies and value estimates, and the dynamics function with the sampled actions to predict new abstract states and rewards. The labels will be the sampled policies, value estimates and rewards. The loss is calculated at each timestep by comparing predicted versus actual policies, values and rewards. This also means, gradients are computed with respect to time (BPTT).
 
 ### Hyperparameters
 

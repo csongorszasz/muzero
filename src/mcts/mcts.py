@@ -60,7 +60,7 @@ class Mcts:
         
         Returns: (leaf node, depth)
         """
-        jax.debug.print("MCTS selection")
+        # jax.debug.print("MCTS selection")
         cur_node = self.root
         depth = 0
         while not cur_node.leaf:
@@ -82,36 +82,39 @@ class Mcts:
 
     def expand(self, leaf, dynamics_func, prediction_func):
         """Expands leaf with a new child for every possible action."""
-        jax.debug.print("MCTS expansion")
+        # jax.debug.print("MCTS expansion")
         policy_prior, _ = prediction_func(leaf.value)
         for action in range(self.action_space_size):
             new_state, reward = dynamics_func(leaf.value, action)
             self.add_leaf(new_state, leaf, action, reward, policy_prior)
 
     def get_random_child(self, node):
-        action = jax.random.choice(self.rngkey, self.action_space_size)
+        action = jax.random.choice(self.rngkey, self.action_space_size).item()
         return self.state_transition[(node.id, action)]
 
     def rollout(self, node, depth, dynamics_func, prediction_func):
         """Performs rollout of a given depth, and returns a list of rewards along the trajectory."""
-        jax.debug.print("MCTS rollout")
+        # jax.debug.print("MCTS rollout")
         state = node.value
         rewards = deque()
         for _ in range(depth):
             policy, _ = prediction_func(state)
-            action = jax.random.choice(self.rngkey, self.action_space_size, p=policy)
+            policy = policy.squeeze()
+            action = jax.random.choice(self.rngkey, self.action_space_size, p=policy).item()
             state, reward = dynamics_func(state, action)
             rewards.append(reward)
-        policy, value = prediction_func(state)
+        _, value = prediction_func(state)
         rewards.append(value)
         return rewards
 
     def backprop(self, node, goal_node, rewards: deque, discount: float):
         """Backpropagate final-state evaluations back to the tree root."""
-        jax.debug.print("MCTS backup")
+        if node.id == goal_node.id:
+            return
+        # jax.debug.print("MCTS backup")
         G = 0.0
         factor = 1
-        for i in range(rewards-1):
+        for i in range(len(rewards)-1):
             G += factor * rewards[i]
             factor *= discount
         G += factor * rewards[-1]
@@ -120,7 +123,7 @@ class Mcts:
         self.visit_count[edge] += 1
         if node.id != goal_node.id:
             rewards.appendleft(self.reward[edge])
-            self.backprop(node.parent, goal_node, rewards)
+            self.backprop(node.parent, goal_node, rewards, discount)
 
     def get_edge(self, node, parent):
         for a in range(self.action_space_size):
@@ -133,6 +136,7 @@ class Mcts:
         policy = [self.visit_count[(self.root.id, a)] for a in range(self.action_space_size)]
         sum_ = sum(policy)
         policy = [p / sum_ for p in policy]
+        policy = jnp.array(policy)
         return policy
     
     def get_root_value(self, target_policy):
@@ -143,4 +147,6 @@ class Mcts:
 
     def predict(self):
         """Returns the recommended policy and an evaluation of the root."""
-        return self.get_policy_from_root_edge_visit_counts(), self.get_root_value()
+        target_policy = self.get_policy_from_root_edge_visit_counts()
+        root_value = self.get_root_value(target_policy)
+        return target_policy, root_value

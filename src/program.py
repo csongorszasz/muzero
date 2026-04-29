@@ -104,9 +104,9 @@ class Program:
         self.rlmanager.train(
             training_interval=config.training_interval,
             n_episodes=config.episodes,
-            n_steps=config.steps_per_episode,
-            n_tree_searches=config.tree_searches_per_step,
-            max_search_depth=config.max_tree_search_depth,
+            n_steps=config.episode_steps,
+            n_tree_searches=config.mcts_searches,
+            max_search_depth=config.max_search_depth,
             discount=config.discount,
-            minibatch_size=config.minibatch_size
+            minibatch_size=config.batch_size
         )

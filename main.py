@@ -37,7 +37,7 @@ def train(program, trainparams):
     # TODO: Finish wiring this to network and simulator runtime objects.
     click.echo("Loaded configs successfully.")
     click.echo(f"Simulator: {program_obj.config.metadata.simulator}")
-    click.echo(f"Training episodes: {training_config.episodes}")
+    click.echo(f"Training config: {training_config.to_dict()}")
     click.echo(f"Training run snapshot created: {run_dir}")
 
     program_obj.train(training_config)

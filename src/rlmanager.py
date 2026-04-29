@@ -28,7 +28,7 @@ class RlManager:
         mean_reward = 0
 
         for episode_nr in range(n_episodes):
-            jax.debug.print("Episode [{e}]", e={episode_nr+1})
+            jax.debug.print("Episode [{episode_nr}]", episode_nr=episode_nr)
             self.simworld.generate_initial_state()
             state_history[-1] = self.simworld.cur_state
             epidata = Episode()
@@ -51,7 +51,7 @@ class RlManager:
                     mcts.backprop(random_child, mcts.root, rewards, discount)
                 
                 policy, root_value = mcts.predict()
-                action = jax.random.choice(self.rngkey, self.asm.action_space_size, p=policy)
+                action = jax.random.choice(self.rngkey, self.asm.action_space_size, p=policy).item()
                 cur_state = self.simworld.cur_state
                 next_state, reward = self.simworld.step(action)
 
@@ -69,7 +69,7 @@ class RlManager:
             end_time = time.time()
             fps = n_steps / (end_time - start_time)
             mean_reward = (mean_reward * episode_nr + total_reward) / (episode_nr + 1)
-            jax.debug.print("End of episode. [total_reward_episode={tr} mean_reward_running={mr} fps={fps:.2f}]", tr=total_reward, mr=mean_reward, fps=fps)
+            jax.debug.print("End of episode. [total_reward_episode={tr}|mean_reward_running={mr}|fps={fps:.2f}]", tr=total_reward, mr=mean_reward, fps=fps)
             
             eb.append(epidata)
 

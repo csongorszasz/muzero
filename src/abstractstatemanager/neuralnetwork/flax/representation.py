@@ -25,6 +25,8 @@ class Representation(nnx.Module, NeuralNetwork):
         self.res3 = nnx.List([ResBlock(self.n_output_planes, self.n_output_planes, rngs=rngs) for _ in range(3)])
         self.avg_pool = partial(nnx.avg_pool, window_shape=(2,2), strides=(2,2), padding="SAME")
 
+        self.blank_state = jnp.zeros((96, 96, self.color_channels), dtype=jnp.float32)
+
     def __call__(self, x):
         """Returns an abstract state representation of the input.
         
@@ -33,7 +35,6 @@ class Representation(nnx.Module, NeuralNetwork):
 
                 input_planes = ('look_back+1' * 'color_channels' history frames + 'look_back+1' actions) of resolution 96x96
         """
-        # TODO  ACTUALLY MAKE INTO BATCHES
         # jax.debug.print("x in representation: {x}", x=x)
         # jax.debug.print("conv1 architecture: {arch}", arch=self.conv1)
         x = nnx.relu(self.conv1(x)) # 48x48
@@ -58,13 +59,17 @@ class Representation(nnx.Module, NeuralNetwork):
         """Concatenates the state and action history into a single tensor that can be fed into the representation network.
         
         Args:
-            state_history: list of most recent states in shape. Each state is a 96x96 resolution frame, with pixel values scaled between [0,1]. `None` states are blank states, which should be replaced with zero-arrays.
-            action_history: list of most recent actions, that led to the states in `state_history`. Each action is an integer. `None` actions are no-ops, which should be replaced with the corresponding action.
+            state_history: list of most recent states in shape. Each state is a 96x96 resolution frame, with pixel values scaled between [0,1]. `None` states are blank states, which should be replaced with zero-arrays. Can be passed as a batch.
+            action_history: list of most recent actions, that led to the states in `state_history`. Each action is an integer. `None` actions are no-ops, which should be replaced with the corresponding action. Can be passed as a batch.
         """
-        # jax.debug.print("state_history last element: {sh}", sh=state_history[-1].shape)
-
-        blank_state = jnp.zeros((96, 96, self.color_channels), dtype=jnp.float32)
-        state_history_filled = [blank_state if s is None else s for s in state_history]
+        if isinstance(state_history[0], list):
+            # TODO parallelize
+            batch_size = len(state_history)
+            return jnp.stack([self._preprocess_one(state_history[i], action_history[i]) for i in range(batch_size)], axis=0)
+        return self._preprocess_one(state_history, action_history)
+    
+    def _preprocess_one(self, state_history, action_history):
+        state_history_filled = [self.blank_state if s is None else s for s in state_history]
         states = jnp.array(state_history_filled)
         F, H, W, C = states.shape
         states = jnp.permute_dims(states, (1, 2, 0, 3)) # (F,H,W,C) -> (H,W,F,C)

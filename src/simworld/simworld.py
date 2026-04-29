@@ -57,6 +57,10 @@ class SimWorld(ABC):
     def get_action_space_size(self):
         pass
 
+    @abstractmethod
+    def get_observation_space_shape(self):
+        pass
+
     def policy(self, state, random=False, asm=None):
         """Given a state, returns an action by following some policy.
         
@@ -77,7 +81,8 @@ class SimWorld(ABC):
             if asm is None:
                 raise ValueError("ASM (AbstractStateManager) must be provided when state is a tuple of (state_history, action_history)")
             abs_state = asm.do_representation(state_history, action_history=action_history)
-            policy, value = asm.do_prediction(abs_state)
+            policy, _ = asm.do_prediction(abs_state)
+            policy = policy.squeeze() # remove batch dimension if present
             # Cast and re-normalize policy
             policy_array = np.array(policy, dtype=np.float64)
             policy_array = policy_array / policy_array.sum()

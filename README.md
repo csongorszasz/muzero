@@ -206,7 +206,7 @@ output." (muzero - Silver, 2020, p.14)
         - fully connected (18 units)
         - (softmax only applied in postprocessing steps)
     - value head
-        - conv (1x1, stride 1)
+        - conv (1x1, 1 plane, stride 1)
         - batch norm
         - relu
         - fully connected (256 units)

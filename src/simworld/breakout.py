@@ -43,6 +43,9 @@ class Breakout(SimWorld):
     def get_action_space_size(self):
         return self.simulator.action_space.n
     
+    def get_observation_space_shape(self):
+        raise self.simulator.observation_space.shape
+    
     def is_final(self):
         return self.simulator.terminated or self.simulator.truncated
 

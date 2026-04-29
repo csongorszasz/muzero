@@ -23,8 +23,8 @@ class AbstractStateManager:
         """
 
         Args:
-            state_history: list of the last q+1 actions (q being the look back).
-            action_history: list of the last q+1 actions that led to the states in `state_history`. Optional because not every environment craves to include actions in their history.
+            state_history: list of the last q+1 states (q being the look back). Can be passed as a batch.
+            action_history: list of the last q+1 actions that led to the states in `state_history`. Optional because not every environment craves to include actions in their history. Can be passed as a batch.
 
         Returns:
             abs_state: the abstract state representation of the given history
@@ -42,11 +42,12 @@ class AbstractStateManager:
         """
         
         Returns:
-            policy, value: the policy and value predictions for the given abstract state
+            policy, value: the policy and value predictions for the given abstract state. Can be passed as a batch.
 
-        Includes postprocessing. Does not include preprocessing.
+        Includes preprocessing and postprocessing.
         """
-        y = self.nnmanager.prediction(abs_state)
+        x = self.nnmanager.prediction.preprocess(abs_state)
+        y = self.nnmanager.prediction(x)
         y = self.nnmanager.prediction.postprocess(y)
         return y
 

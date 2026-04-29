@@ -1,10 +1,10 @@
 from flax import nnx
-from ..neuralnetwork import NeuralNetwork
 from .representation import Representation
+from .flaxnn import FlaxNN
 from .resblock import ResBlock
 import jax.numpy as jnp
 
-class Dynamics(nnx.Module, NeuralNetwork):
+class Dynamics(FlaxNN):
     def __init__(self, representation: Representation, rngs: nnx.Rngs):
         super().__init__()
 
@@ -31,12 +31,6 @@ class Dynamics(nnx.Module, NeuralNetwork):
         reward = nnx.relu(self.fc1(reward))
         reward = nnx.tanh(self.fc2(reward))
         return state, reward
-
-    def save_params(self):
-        raise NotImplementedError
-
-    def load_params(self, path=None):
-        raise NotImplementedError
 
     def preprocess(self, abs_state, action):
         if abs_state.ndim == 4:

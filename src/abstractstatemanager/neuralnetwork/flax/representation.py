@@ -1,11 +1,11 @@
 from flax import nnx
 from functools import partial
 from .resblock import ResBlock
-from ..neuralnetwork import NeuralNetwork
+from .flaxnn import FlaxNN
 import jax.numpy as jnp
 import jax
 
-class Representation(nnx.Module, NeuralNetwork):
+class Representation(FlaxNN):
     """A representation network implementation crafted for Atari 2600 environments."""
 
     def __init__(self, look_back: int, color_channels: int, action_space_size: int, rngs: nnx.Rngs):
@@ -48,12 +48,6 @@ class Representation(nnx.Module, NeuralNetwork):
             x = r(x)
         x = self.avg_pool(x) # 6x6
         return x
-
-    def save_params(self):
-        raise NotImplementedError
-
-    def load_params(self, path=None):
-        raise NotImplementedError
 
     def preprocess(self, state_history, action_history):
         """Concatenates the state and action history into a single tensor that can be fed into the representation network.

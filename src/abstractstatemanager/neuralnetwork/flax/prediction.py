@@ -1,9 +1,9 @@
 from flax import nnx
-from ..neuralnetwork import NeuralNetwork
 from .representation import Representation
+from .flaxnn import FlaxNN
 import jax.numpy as jnp
 
-class Prediction(nnx.Module, NeuralNetwork):
+class Prediction(FlaxNN):
     """A prediction network implementation crafted for Atari 2600 environments."""
     def __init__(self, representation: Representation, rngs: nnx.Rngs):
         super().__init__()
@@ -35,12 +35,6 @@ class Prediction(nnx.Module, NeuralNetwork):
         value = nnx.relu(self.fc2(value))
         value = nnx.tanh(self.fc3(value))
         return policy, value
-
-    def save_params(self):
-        raise NotImplementedError
-
-    def load_params(self, path=None):
-        raise NotImplementedError
 
     def preprocess(self, x):
         if len(x.shape) == 3:

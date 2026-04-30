@@ -6,10 +6,17 @@ import jax.numpy as jnp
 import optax
 from .flax.scaling import scale, transform
 
+class _ModelContainer(nnx.Module):
+    """Internal container to safely track multiple NNX modules under one graph."""
+    def __init__(self, r, d, p):
+        self.r = r
+        self.d = d
+        self.p = p
+
 class NeuralNetworkManager:
     """Facilitates joint learning of a composite neural network."""
 
-    def __init__(self, representation: NeuralNetwork, dynamics: NeuralNetwork, prediction: NeuralNetwork, optimizer=None):
+    def __init__(self, representation: NeuralNetwork, dynamics: NeuralNetwork, prediction: NeuralNetwork, optimizer=None, container: _ModelContainer=None):
         """
         Args:
             representation: maps a sequence of game states to an abstract state
@@ -21,6 +28,7 @@ class NeuralNetworkManager:
         self.dynamics = dynamics
         self.prediction = prediction
         self.optimizer = optimizer
+        self._container = container
 
     @classmethod
     def from_config(cls, config: NNManagerConfig, action_space_size: int, grayscale: bool):
@@ -30,23 +38,28 @@ class NeuralNetworkManager:
         p = Prediction(r, rngs=rngs)
         # TODO load params from file
 
-        optimizer = nnx.Optimizer((r, d, p), optax.adam(learning_rate=3e-4))
-        return cls(r, d, p, optimizer)
-    
+        container = _ModelContainer(r, d, p)
+        optimizer = nnx.Optimizer(container, optax.adamw(learning_rate=3e-4, weight_decay=1e-4), wrt=nnx.Param, )
+        return cls(r, d, p, optimizer, container)
+
     def compute_loss_and_update(self, roll_ahead_fn, target_policies, target_values, target_rewards, prioritized_sampling):
-        def loss_fn(r, d, p):
+        def loss_fn(container):
+            orig_r, orig_d, orig_p = self.representation, self.dynamics, self.prediction
+            self.representation, self.dynamics, self.prediction = container.r, container.d, container.p
+
             pred_policies, pred_values, pred_rewards = roll_ahead_fn()
             loss = 0.0
             for k in range(len(pred_policies)):
                 loss += jnp.mean((target_policies[k] * jnp.log(pred_policies[k] + 1e-8)))
                 loss += jnp.mean((transform(scale(target_values[k])) * jnp.log(pred_values[k] + 1e-8)))
-                loss += jnp.mean((transform(scale(target_rewards[k])) * jnp.log(pred_rewards[k] + 1e-8)))
+                if k < len(pred_rewards):
+                    loss += jnp.mean((transform(scale(target_rewards[k])) * jnp.log(pred_rewards[k] + 1e-8)))
+            self.representation, self.dynamics, self.prediction = orig_r, orig_d, orig_p
+
             return loss
 
-        loss, grads = nnx.value_and_grad(loss_fn)(
-            self.representation, self.dynamics, self.prediction
-        )
+        loss, grads = nnx.value_and_grad(loss_fn)(self._container)
         
-        self.optimizer.update(grads)
+        self.optimizer.update(self._container, grads)
         
         return loss

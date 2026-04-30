@@ -90,11 +90,12 @@ class RlManager:
                 self.train_step(eb, roll_ahead, minibatch_size, prioritized_sampling)
 
     def train_step(self, eb: EpisodeBuffer, roll_ahead: int, minibatch_size: int, prioritized_sampling: bool):
-        jax.debug.print("----------\nTraining [roll_ahead={ra}|minibatch_size={mbs}]\n----------", ra=roll_ahead, mbs=minibatch_size)
+        jax.debug.print("Training [roll_ahead={ra}|minibatch_size={mbs}]", ra=roll_ahead, mbs=minibatch_size)
         for m in range(minibatch_size):
             episode = eb.sample_episode()
             state_hist, action_hist, future_actions, target_policies, target_values, target_rewards = episode.sample_training_data(self.asm.look_back, roll_ahead, prioritized=prioritized_sampling)
-            self.asm.train_step(state_hist, action_hist, future_actions, target_policies, target_values, target_rewards, roll_ahead, prioritized_sampling)
+            loss = self.asm.train_step(state_hist, action_hist, future_actions, target_policies, target_values, target_rewards, roll_ahead, prioritized_sampling)
+            jax.debug.print("Minibatch {m}/{mbs} [loss={loss:.4f}]", m=m+1, mbs=minibatch_size, loss=loss)
 
     def act(self, episodes: int, random_policy: bool, no_human_render: bool):
         """Runs the episode loop in evaluation mode."""

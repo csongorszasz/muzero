@@ -7,7 +7,7 @@ def scale(x, eps=0.001):
 def transform(x):
     """Scalar to discrete probability distribution of integers in [-300, 300]."""
     a = jnp.zeros(601, dtype=jnp.float32)
-    whole = jnp.integer(x)
+    whole = jnp.int32(jnp.floor(x))
     decimal = jnp.abs(x - whole)
     low_idx = 300 + whole
     indices = jnp.array([low_idx, low_idx + 1])

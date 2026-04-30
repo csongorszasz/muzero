@@ -41,10 +41,11 @@ class AbstractStateManager:
         Returns:
             state, reward: the next abstract state and immediate reward resulting from taking the given hypothetical action in given abstract state. Can be passed as a batch.
 
-        Includes preprocessing. Does not include postprocessing.
+        Includes preprocessing and postprocessing.
         """
         x = self.nnmanager.dynamics.preprocess(abs_state, action)
         y = self.nnmanager.dynamics(x)
+        y = self.nnmanager.dynamics.postprocess(y)
         return y
 
     def do_prediction(self, abs_state):
@@ -62,3 +63,28 @@ class AbstractStateManager:
 
     def get_legal_actions(self):
         pass
+
+    def train_step(self, state_history, action_history, future_actions, target_policies, target_values, target_rewards, roll_ahead: int, prioritized_sampling: bool):
+        def do_roll_ahead():
+            pred_policies, pred_values, pred_rewards = [], [], []
+            abs_state = self.do_representation(state_history, action_history=action_history)
+            for k in range(roll_ahead):
+                policy, value = self.do_prediction(abs_state)
+                pred_policies.append(policy.squeeze())
+                pred_values.append(value.squeeze())
+                if k < roll_ahead - 1:
+                    next_action = future_actions[k]
+                    abs_state, pred_reward = self.do_dynamics(abs_state, next_action)
+                    pred_rewards.append(pred_reward.squeeze())
+            return pred_policies, pred_values, pred_rewards
+        
+        loss = self.nnmanager.compute_loss_and_update(
+            roll_ahead_fn=do_roll_ahead,
+            target_policies=target_policies,
+            target_values=target_values,
+            target_rewards=target_rewards,
+            prioritized_sampling=prioritized_sampling
+        )
+
+        return loss
+

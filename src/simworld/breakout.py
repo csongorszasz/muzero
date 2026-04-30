@@ -51,7 +51,7 @@ class Breakout(SimWorld):
 
     def step(self, action):
         next_state, reward, self.simulator.terminated, self.simulator.truncated, self.info = self.simulator(action)
-        self.map_history.append((self.cur_state, action, next_state, reward))
+        # self.map_history.append((self.cur_state, action, next_state, reward)) # not used
         self.cur_state = next_state
         return next_state, reward
 

@@ -1,9 +1,12 @@
 from .simworld.simworld import SimWorld
 from .abstractstatemanager.abstractstatemanager import AbstractStateManager
+from .abstractstatemanager import scaling
 from .mcts.mcts import Mcts
 from .episode.episodebuffer import EpisodeBuffer, Episode
 import jax 
+import jax.numpy as jnp
 import time
+from .config import TrainingConfig
 
 class RlManager:
     """Reinforcement Learning Manager.
@@ -17,9 +20,19 @@ class RlManager:
 
         self.rngkey = jax.random.PRNGKey(0)
 
-    def train(self, training_interval, n_episodes, n_steps, n_tree_searches, max_search_depth, discount, minibatch_size):
+    def train(self, config: TrainingConfig):
         """Runs the episode loop in training mode."""
         self.simworld.train_mode()
+
+        n_episodes=config.episodes
+        n_steps=config.episode_steps
+        training_interval=config.training_interval
+        prioritized_sampling=config.prioritized_sampling
+        roll_ahead=config.roll_ahead
+        n_tree_searches=config.mcts_searches
+        max_search_depth=config.max_search_depth
+        discount=config.discount
+        minibatch_size=config.batch_size
 
         mcts = Mcts(self.asm.action_space_size, self.rngkey)
         eb = EpisodeBuffer()
@@ -74,9 +87,15 @@ class RlManager:
             eb.append(epidata)
 
             if episode_nr % training_interval == 0:
-                # do_bptt_training()
-                jax.debug.print("Training...")
-    
+                self.train_step(eb, roll_ahead, minibatch_size, prioritized_sampling)
+
+    def train_step(self, eb: EpisodeBuffer, roll_ahead: int, minibatch_size: int, prioritized_sampling: bool):
+        jax.debug.print("----------\nTraining [roll_ahead={ra}|minibatch_size={mbs}]\n----------", ra=roll_ahead, mbs=minibatch_size)
+        for m in range(minibatch_size):
+            episode = eb.sample_episode()
+            state_hist, action_hist, future_actions, target_policies, target_values, target_rewards = episode.sample_training_data(self.asm.look_back, roll_ahead, prioritized=prioritized_sampling)
+            self.asm.train_step(state_hist, action_hist, future_actions, target_policies, target_values, target_rewards, roll_ahead, prioritized_sampling)
+
     def act(self, episodes: int, random_policy: bool, no_human_render: bool):
         """Runs the episode loop in evaluation mode."""
         self.simworld.eval_mode(no_human_render=no_human_render)

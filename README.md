@@ -182,16 +182,12 @@ resolution 96x96 and 128 planes (32 history frames of 3 color channels each, con
         - conv (1x1, 1 plane, stride 1)
         - batch norm
         - relu
-        - fully connected (256 units)
-        - relu
-        - fully connected (1 unit)
-        - tanh
-
-Scales target rewards using an invertible transform $h$.
+        - fully connected (601 units)
+        - softmax
 
 ### Prediction
 
-> "The prediction function p^k , v^k = f_θ (s^k) uses the same architecture as AlphaZero: one or two convolutional layers
+> "The prediction function $p^k , v^k = f_θ (s^k)$ uses the same architecture as AlphaZero: one or two convolutional layers
 that preserve the resolution but reduce the number of planes, followed by a fully connected layer to the size of the
 output." (muzero - Silver, 2020, p.14)
 
@@ -209,22 +205,64 @@ output." (muzero - Silver, 2020, p.14)
         - conv (1x1, 1 plane, stride 1)
         - batch norm
         - relu
-        - fully connected (256 units)
-        - relu
-        - fully connected (1 unit)
-        - tanh
+        - fully connected (601 units)
+        - softmax
 
-Scales target values using an invertible transform $h$.
+#### Value and reward scaling
+> "For value and reward prediction in Atari we follow [30] in scaling targets using an invertible transform $h(x) = sign(x)(\sqrt{|x| + 1} − 1 + \epsilon x)$, where $\epsilon = 0.001$ in all our experiments. We then apply a transformation $\phi$ to the scalar reward and value targets in order to obtain equivalent categorical representations. We use a discrete support set of size 601 with one support for every integer between −300 and 300. Under this transformation, each scalar is represented as the linear combination of its two adjacent supports, such that the original value can be recovered by $x = x_{low} * p_{low} + x_{high} * p_{high}$. As an example, a target of 3.7 would be represented as a weight of 0.3 on the support for 3 and a weight of 0.7 on the support for 4. The value and reward outputs of the network are also modeled using a softmax output of size 601. During inference the actual value and rewards are obtained by first computing their expected value under their respective softmax distribution and subsequently by inverting the scaling transformation. Scaling and transformation of the value and reward happens transparently on the network side and is not visible to the rest of the algorithm." (muzero - Silver, 2020, pg.14)
+
+- the reward and value heads predict a probability distribution over 601 indices, that corresponds to the discrete range $[-300,300]$
+
+- convert predicted probability distribution back to scalar - calculate expected value of distribution:
+
+    $E[x] = \sum_{i=-300}^{300} (i \cdot p_i)$
+
+- inverse of the scaling function $h$: 
+    
+    $h^{-1}:\mathbb{R}\rightarrow\mathbb{R},x\mapsto sign(x)\left(\left(\frac{\sqrt{1+4\epsilon(|x|+1+\epsilon)}-1}{2\epsilon}\right)^{2}-1\right)$ 
+    
+    (consistent atari - Pohlen, 2018, pg.11)
+
+- scaling and transforming training targets - reward and value
+
+    - a scalar $x$ is scaled by $h$, then transformed by $\phi$
+
+        - $\phi$ encodes a real number as the linear combination of its adjacent integers
 
 ## Training
 
 ### Methodology
 
-Each episode is simulated by u-MCTS. Episodes are saved to a replay buffer. After all episodes are run, the replay buffer is used to create training examples for the networks to learn on.
+- data generation with MCTS, saving into episode buffer
+- state sampling from episode buffer
 
-Sample a random episode and state from the replay buffer. Gather a fixed number of preceding states and another fixed number of actions, policies, value estimates and rewards, starting from the current state. Training inputs are created by first encoding the sequence of real states into an abstract state, then using the prediction function to predict policies and value estimates, and the dynamics function with the sampled actions to predict new abstract states and rewards. The labels will be the sampled policies, value estimates and rewards. The loss is calculated at each timestep by comparing predicted versus actual policies, values and rewards. This also means, gradients are computed with respect to time (BPTT).
+    > Prioritized experience replay
+
+    "In Atari, samples are drawn according to prioritized replay, with priority $P(i) = \frac{p_i^\alpha}{\sum_{k}p_k^\alpha}$, where $p_i = |ν_i − z_i|$, $ν$ is the search value and $z$ the observed n-step return. To correct for sampling bias introduced by the prioritized sampling, we scale the loss using the importance sampling ratio $w_i = (\frac{1}{N}\cdot \frac{1}{P(i)})^\beta$. In all our experiments, we set $α = β = 1$. For board games, states are sampled uniformly." (muzero - Silver, 2020, pg.15)
+
+    - focusing on states with highest element of surprise - that's where the most learning potential is; no time wasted on insignificant states; edge-cases are uncovered because of their high surprise value
+
+- roll ahead K steps
+
+    - [atari] in each MCTS simulation, bootstrap for $n=10$ steps
+
+- compute loss between predicted versus target (policy, value, reward)
+
+        Accumulate over K (roll-ahead) steps the sum of the policy, value and reward losses, then add an L2 regularization term. (muzero - Silver, 2020, pg.19) If prioritized sampling was used, scale by the importance sampling ratio.
+
+- update weights
+- repeat from beginning
 
 ### Hyperparameters
+
+> "In each case we trained MuZero for K=5 hypothetical steps. Training proceeded for 1 million mini-batches of size 2048 in board games and of size 1024 in Atari. During both training and evaluation, MuZero used 800 simulations for each search in board games, and 50 simulations for each search in Atari." (muzero - Silver, 2020, p.4)
+
+- roll-ahead of 5 steps
+- 1 million mini-batches
+- mini-batch size of 1024 (Atari)
+- 50 MCTS simulations (Atari)
+
+[I use K=5; run for less than <1 million mini-batches; smaller mini-batch size; 10 MCTS simulations]
 
 > "Surprisingly, and in contrast to previous work, even with only 6 simulations per move – fewer than the number of actions – MuZero learned an effective policy and improved rapidly." (muzero - Silver, 2020, pg.6)
 

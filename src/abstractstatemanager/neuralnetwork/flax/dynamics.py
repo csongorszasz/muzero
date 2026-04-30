@@ -3,6 +3,7 @@ from .representation import Representation
 from .flaxnn import FlaxNN
 from .resblock import ResBlock
 import jax.numpy as jnp
+from .scaling import *
 
 class Dynamics(FlaxNN):
     def __init__(self, representation: Representation, rngs: nnx.Rngs):
@@ -18,18 +19,21 @@ class Dynamics(FlaxNN):
 
         self.conv2 = nnx.Conv(self.n_input_state_planes, 1, (1,1), 1, padding="SAME", rngs=rngs)
         self.bn2 = nnx.BatchNorm(1, rngs=rngs)
-        self.fc1 = nnx.Linear(36, 256, rngs=rngs)
-        self.fc2 = nnx.Linear(256, 1, rngs=rngs)
+        self.fc1 = nnx.Linear(36, 601, rngs=rngs)
         
     def __call__(self, x):
+        """
+        
+        Returns:
+            (hidden_state, reward probabilities)
+        """
         x = nnx.relu(self.bn1(self.conv1(x)))
         for r in self.res:
             x = r(x)
         state = x
         reward = nnx.relu(self.bn2(self.conv2(x)))
         reward = reward.reshape((reward.shape[0], -1))
-        reward = nnx.relu(self.fc1(reward))
-        reward = nnx.tanh(self.fc2(reward))
+        reward = nnx.softmax(self.fc1(reward))
         return state, reward
 
     def preprocess(self, abs_state, action):
@@ -45,4 +49,14 @@ class Dynamics(FlaxNN):
         return jnp.concatenate([abs_state, action_planes], axis=-1)
 
     def postprocess(self, y):
-        raise NotImplementedError
+        """Inverts reward scaling and transformation.
+        
+        Args:
+            y: (state, reward)=(abstract state, scalar)
+
+        Returns:
+            state, reward: (abstract state, scalar)
+        """
+        state, reward = y
+        reward = invert_scale(invert_transform(reward))
+        return state, reward

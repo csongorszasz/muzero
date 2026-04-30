@@ -13,10 +13,11 @@ class TrainingConfig(StrictConfigModel):
     episodes: int = 1
     episode_steps: int = 10
     training_interval: int = 1
+    prioritized_sampling: bool = False
+    roll_ahead: int = 5
     mcts_searches: int = 10
     max_search_depth: int = 10
     discount: float = 0.997
-    action_set: list[int] = Field(default_factory=lambda: [0])
     batch_size: int = 1
 
     @classmethod

@@ -101,12 +101,4 @@ class Program:
         self.rlmanager.act(episodes, random_policy, no_human_render)
 
     def train(self, config: TrainingConfig):
-        self.rlmanager.train(
-            training_interval=config.training_interval,
-            n_episodes=config.episodes,
-            n_steps=config.episode_steps,
-            n_tree_searches=config.mcts_searches,
-            max_search_depth=config.max_search_depth,
-            discount=config.discount,
-            minibatch_size=config.batch_size
-        )
+        self.rlmanager.train(config)

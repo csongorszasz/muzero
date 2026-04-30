@@ -10,11 +10,7 @@ class EpisodeBuffer:
     def append(self, episode: Episode):
         self._buffer.append(episode)
 
-    def sample_chunks(self, n=1):
-        """Returns list of elements like: a random chunk of a random episode in the form of a tuple (state, action, policy, value, reward)."""
-        chunks = []
-        for _ in range(n):
-            idx = np.random.randint(0, len(self._buffer))
-            episode = self._buffer[idx]
-            chunk = episode.sample_chunk()
-            chunks.append(chunk)
+    def sample_episode(self) -> Episode:
+        """Returns a random episode."""
+        idx = np.random.randint(0, len(self._buffer))
+        return self._buffer[idx]

@@ -1,6 +1,7 @@
 from ..config import NNManagerConfig
 from .neuralnetwork import NeuralNetworkManager
 from typing import Optional
+from pathlib import Path
 
 class AbstractStateManager:
     """Manager for operating in abstract space.
@@ -29,10 +30,11 @@ class AbstractStateManager:
         Returns:
             abs_state: the abstract state representation of the given history
 
-        Includes preprocessing. Does not include postprocessing.
+        Includes preprocessing and postprocessing.
         """
         x = self.nnmanager.representation.preprocess(state_history, action_history=action_history)
         y = self.nnmanager.representation(x)
+        y = self.nnmanager.representation.postprocess(y)
         return y
 
     def do_dynamics(self, abs_state, action):
@@ -78,7 +80,7 @@ class AbstractStateManager:
                     pred_rewards.append(pred_reward.squeeze())
             return pred_policies, pred_values, pred_rewards
         
-        loss = self.nnmanager.compute_loss_and_update(
+        metrics = self.nnmanager.compute_loss_and_update(
             roll_ahead_fn=do_roll_ahead,
             target_policies=target_policies,
             target_values=target_values,
@@ -86,5 +88,13 @@ class AbstractStateManager:
             prioritized_sampling=prioritized_sampling
         )
 
-        return loss
+        return metrics
 
+    def training_start(self, run_dir: Path, weights_old_dir_name: str):
+        self.nnmanager.training_start(run_dir, weights_old_dir_name)
+
+    def training_checkpoint(self, run_dir: Path, weights_new_dir_name: str):
+        self.nnmanager.training_checkpoint(run_dir, weights_new_dir_name)
+
+    def training_end(self, run_dir: Path, weights_new_dir_name: str):
+        self.nnmanager.training_end(run_dir, weights_new_dir_name)

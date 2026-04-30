@@ -7,6 +7,9 @@ import jax
 import jax.numpy as jnp
 import time
 from .config import TrainingConfig
+from tensorboardX import SummaryWriter
+import os
+from pathlib import Path
 
 class RlManager:
     """Reinforcement Learning Manager.
@@ -20,8 +23,10 @@ class RlManager:
 
         self.rngkey = jax.random.PRNGKey(0)
 
-    def train(self, config: TrainingConfig):
+    def train(self, config: TrainingConfig, run_dir: Path, weights_old_dir_name: str, weights_new_dir_name: str):
         """Runs the episode loop in training mode."""
+        self.asm.training_start(run_dir, weights_old_dir_name)
+
         self.simworld.train_mode()
 
         n_episodes=config.episodes
@@ -39,6 +44,9 @@ class RlManager:
         state_history = [None] * (self.asm.look_back+1) # None = blank state
         action_history = [None] * (self.asm.look_back+1) # None = no-op
         mean_reward = 0
+        total_frames = 0
+        
+        writer = SummaryWriter(log_dir=run_dir)
 
         for episode_nr in range(n_episodes):
             jax.debug.print("Episode [{episode_nr}]", episode_nr=episode_nr)
@@ -82,20 +90,37 @@ class RlManager:
             end_time = time.time()
             fps = n_steps / (end_time - start_time)
             mean_reward = (mean_reward * episode_nr + total_reward) / (episode_nr + 1)
+            total_frames += n_steps
             jax.debug.print("End of episode. [total_reward_episode={tr}|mean_reward_running={mr}|fps={fps:.2f}]", tr=total_reward, mr=mean_reward, fps=fps)
+            
+            writer.add_scalar("reward/total_episode", total_reward, total_frames)
+            writer.add_scalar("reward/mean_running", mean_reward, total_frames)
+            writer.add_scalar("performance/fps", fps, total_frames)
             
             eb.append(epidata)
 
             if episode_nr % training_interval == 0:
-                self.train_step(eb, roll_ahead, minibatch_size, prioritized_sampling)
+                metrics = self.train_step(eb, roll_ahead, minibatch_size, prioritized_sampling)
+                if metrics:
+                    for k, v in metrics.items():
+                        writer.add_scalar(k, v, total_frames)
+                self.asm.training_checkpoint(run_dir, weights_new_dir_name)
+
+        writer.close()
+        self.asm.training_end(run_dir, weights_new_dir_name)
 
     def train_step(self, eb: EpisodeBuffer, roll_ahead: int, minibatch_size: int, prioritized_sampling: bool):
         jax.debug.print("Training [roll_ahead={ra}|minibatch_size={mbs}]", ra=roll_ahead, mbs=minibatch_size)
+        agg_metrics = {}
         for m in range(minibatch_size):
             episode = eb.sample_episode()
             state_hist, action_hist, future_actions, target_policies, target_values, target_rewards = episode.sample_training_data(self.asm.look_back, roll_ahead, prioritized=prioritized_sampling)
-            loss = self.asm.train_step(state_hist, action_hist, future_actions, target_policies, target_values, target_rewards, roll_ahead, prioritized_sampling)
-            jax.debug.print("Minibatch {m}/{mbs} [loss={loss:.4f}]", m=m+1, mbs=minibatch_size, loss=loss)
+            metrics = self.asm.train_step(state_hist, action_hist, future_actions, target_policies, target_values, target_rewards, roll_ahead, prioritized_sampling)
+            
+            for k, v in metrics.items():
+                agg_metrics[k] = agg_metrics.get(k, 0.0) + float(v)
+                
+        return agg_metrics
 
     def act(self, episodes: int, random_policy: bool, no_human_render: bool):
         """Runs the episode loop in evaluation mode."""

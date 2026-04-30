@@ -74,4 +74,8 @@ class Representation(FlaxNN):
         return x
 
     def postprocess(self, y):
-        raise NotImplementedError
+        """Scales to values to [0,1]."""
+        min_ = jnp.min(y, axis=(1,2), keepdims=True)
+        maxs_ = jnp.max(y, axis=(1,2), keepdims=True)
+        y = (y - min_) / (maxs_ - min_ + 1e-8)
+        return y

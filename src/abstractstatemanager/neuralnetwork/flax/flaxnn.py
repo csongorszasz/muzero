@@ -1,16 +1,20 @@
 from ..neuralnetwork import NeuralNetwork
 from flax import nnx, serialization
+from pathlib import Path
 
 class FlaxNN(nnx.Module, NeuralNetwork):
-    def save_params(self, path):
+    def save_params(self, path: Path):
         state = nnx.state(self)
-        bytes_data = serialization.to_bytes(state)
+        bytes_data = serialization.to_bytes(state.to_pure_dict())
+        if path.is_dir():
+            class_name = self.__class__.__name__.lower()
+            path = path / f"{class_name}.params"
         with open(path, 'wb') as f:
             f.write(bytes_data)
 
-    def load_params(self, path):
+    def load_params(self, path: Path):
         with open(path, 'rb') as f:
             bytes_data = f.read()
         state = nnx.state(self)
-        state = serialization.from_bytes(state, bytes_data)
-        nnx.update(self, state)
+        pure_dict = serialization.from_bytes(state.to_pure_dict(), bytes_data)
+        nnx.update(self, nnx.State(pure_dict))

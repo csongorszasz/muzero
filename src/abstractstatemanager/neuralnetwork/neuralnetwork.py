@@ -4,11 +4,11 @@ class NeuralNetwork(ABC):
     """Interface to complement any type of neural network implementation (JAX, PyTorch, etc.)."""
 
     @abstractmethod
-    def save_params(self):
+    def save_params(self, path):
         pass
     
     @abstractmethod
-    def load_params(self, path=None):
+    def load_params(self, path):
         pass
 
     @abstractmethod

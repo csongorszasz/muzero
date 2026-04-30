@@ -49,7 +49,7 @@ class Dynamics(FlaxNN):
         return jnp.concatenate([abs_state, action_planes], axis=-1)
 
     def postprocess(self, y):
-        """Inverts reward scaling and transformation.
+        """Scales states values to [0,1]; inverts reward scaling and transformation.
         
         Args:
             y: (state, reward)=(abstract state, scalar)
@@ -57,6 +57,10 @@ class Dynamics(FlaxNN):
         Returns:
             state, reward: (abstract state, scalar)
         """
+        """"""
         state, reward = y
+        min_ = jnp.min(state, axis=(1,2), keepdims=True)
+        max_ = jnp.max(state, axis=(1,2), keepdims=True)
+        state = (state - min_) / (max_ - min_ + 1e-8)
         reward = invert_scale(invert_transform(reward))
         return state, reward

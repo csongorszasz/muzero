@@ -13,10 +13,10 @@ from .abstractstatemanager import AbstractStateManager
 class Program:
     PROGRAM_FILE_NAME = "program.yaml"
     README_FILE_NAME = "README.md"
-    WEIGHTS_DIR_NAME = "weights"
     TRAINING_HISTORY_DIR_NAME = "training_history"
     TRAINING_FILE_NAME = "training.yaml"
     WEIGHTS_OLD_DIR_NAME = "weights_old"
+    WEIGHTS_NEW_DIR_NAME = "weights_new"
     PROGRAM_OLD_FILE_NAME = "program_old.yaml"
 
     def __init__(self, config: ProgramConfig):
@@ -28,9 +28,7 @@ class Program:
 
     @classmethod
     def create_default(cls, simulator: str) -> Program:
-        instance = cls(ProgramConfig.default(simulator=simulator))
-        # TODO: initialize and save neural net weights
-        
+        instance: Program = cls(ProgramConfig.default(simulator=simulator))
         return instance
 
     @classmethod
@@ -52,8 +50,6 @@ class Program:
         program_path = instance_dir / self.PROGRAM_FILE_NAME
         self.to_yaml(program_path)
 
-        (instance_dir / self.WEIGHTS_DIR_NAME).mkdir(parents=True, exist_ok=True)
-
         readme_path = instance_dir / self.README_FILE_NAME
         if not readme_path.exists():
             readme_path.write_text("# Notes\n\n", encoding="utf-8")
@@ -73,12 +69,11 @@ class Program:
         training_config.to_yaml(run_dir / self.TRAINING_FILE_NAME)
         self.to_yaml(run_dir / self.PROGRAM_OLD_FILE_NAME)
 
-        weights_dir = instance_dir / self.WEIGHTS_DIR_NAME
         weights_old_dir = run_dir / self.WEIGHTS_OLD_DIR_NAME
-        if weights_dir.exists() and any(weights_dir.iterdir()):
-            shutil.copytree(weights_dir, weights_old_dir, dirs_exist_ok=True)
-        else:
-            weights_old_dir.mkdir(parents=True, exist_ok=True)
+        weights_old_dir.mkdir(parents=True, exist_ok=True)
+
+        weights_new_dir = run_dir / self.WEIGHTS_NEW_DIR_NAME
+        weights_new_dir.mkdir(parents=True, exist_ok=True)
 
         return run_dir
 
@@ -100,5 +95,5 @@ class Program:
         """
         self.rlmanager.act(episodes, random_policy, no_human_render)
 
-    def train(self, config: TrainingConfig):
-        self.rlmanager.train(config)
+    def train(self, config: TrainingConfig, run_dir: Path):
+        self.rlmanager.train(config, run_dir, self.WEIGHTS_OLD_DIR_NAME, self.WEIGHTS_NEW_DIR_NAME)        

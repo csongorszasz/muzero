@@ -45,31 +45,33 @@ class RlManager:
         action_history = [None] * (self.asm.look_back+1) # None = no-op
         mean_reward = 0
         total_frames = 0
+        mean_mcts_depth = 0
         
         writer = SummaryWriter(log_dir=run_dir)
 
         for episode_nr in range(n_episodes):
-            jax.debug.print("Episode [{episode_nr}]", episode_nr=episode_nr)
+            print(f"Episode [{episode_nr}]")
             self.simworld.generate_initial_state()
             state_history[-1] = self.simworld.cur_state
             epidata = Episode()
             total_reward = 0
+            mcts_depths = []
             start_time = time.time()
 
             for k in range(n_steps):
                 if self.simworld.is_final():
-                    jax.debug.print("Early termination of episode at step {k} (instead of {n})", k=k+1, n=n_steps)
+                    print("Early termination of episode at step {k} (instead of {n})", k=k+1, n=n_steps)
                     break
                 
                 abs_state = self.asm.do_representation(state_history, action_history=action_history)
                 mcts.init_root(abs_state)
                 for m in range(n_tree_searches):
-                    jax.debug.print("MCTS simulation [{s}]", s=m)
                     leaf, depth = mcts.search_leaf()
                     mcts.expand(leaf, self.asm.do_dynamics, self.asm.do_prediction)
                     random_child = mcts.get_random_child(leaf)
                     rewards = mcts.rollout(random_child, max_search_depth - depth, self.asm.do_dynamics, self.asm.do_prediction)
                     mcts.backprop(random_child, mcts.root, rewards, discount)
+                    mcts_depths.append(depth)
                 
                 policy, root_value = mcts.predict()
                 action = jax.random.choice(self.rngkey, self.asm.action_space_size, p=policy).item()
@@ -90,12 +92,13 @@ class RlManager:
             end_time = time.time()
             fps = n_steps / (end_time - start_time)
             mean_reward = (mean_reward * episode_nr + total_reward) / (episode_nr + 1)
+            mean_mcts_depth = (mean_mcts_depth * episode_nr + sum(mcts_depths) / len(mcts_depths)) / (episode_nr + 1)
             total_frames += n_steps
-            jax.debug.print("End of episode. [total_reward_episode={tr}|mean_reward_running={mr}|fps={fps:.2f}]", tr=total_reward, mr=mean_reward, fps=fps)
             
             writer.add_scalar("reward/total_episode", total_reward, total_frames)
             writer.add_scalar("reward/mean_running", mean_reward, total_frames)
             writer.add_scalar("performance/fps", fps, total_frames)
+            writer.add_scalar("mcts/mean_search_depth", mean_mcts_depth, total_frames)
             
             eb.append(epidata)
 
@@ -110,7 +113,6 @@ class RlManager:
         self.asm.training_end(run_dir, weights_new_dir_name)
 
     def train_step(self, eb: EpisodeBuffer, roll_ahead: int, minibatch_size: int, prioritized_sampling: bool):
-        jax.debug.print("Training [roll_ahead={ra}|minibatch_size={mbs}]", ra=roll_ahead, mbs=minibatch_size)
         agg_metrics = {}
         for m in range(minibatch_size):
             episode = eb.sample_episode()

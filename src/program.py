@@ -96,4 +96,4 @@ class Program:
         self.rlmanager.act(episodes, random_policy, no_human_render)
 
     def train(self, config: TrainingConfig, run_dir: Path):
-        self.rlmanager.train(config, run_dir, self.WEIGHTS_OLD_DIR_NAME, self.WEIGHTS_NEW_DIR_NAME)        
+        self.rlmanager.train(config, run_dir, self.WEIGHTS_OLD_DIR_NAME, self.WEIGHTS_NEW_DIR_NAME)

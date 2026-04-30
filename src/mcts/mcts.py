@@ -60,7 +60,6 @@ class Mcts:
         
         Returns: (leaf node, depth)
         """
-        # jax.debug.print("MCTS selection")
         cur_node = self.root
         depth = 0
         while not cur_node.leaf:
@@ -82,10 +81,12 @@ class Mcts:
 
     def expand(self, leaf, dynamics_func, prediction_func):
         """Expands leaf with a new child for every possible action."""
-        # jax.debug.print("MCTS expansion")
         policy_prior, _ = prediction_func(leaf.value)
+        policy_prior = policy_prior.squeeze()
         for action in range(self.action_space_size):
             new_state, reward = dynamics_func(leaf.value, action)
+            new_state = new_state.squeeze(axis=0)
+            reward = reward.squeeze()
             self.add_leaf(new_state, leaf, action, reward, policy_prior)
 
     def get_random_child(self, node):
@@ -94,7 +95,6 @@ class Mcts:
 
     def rollout(self, node, depth, dynamics_func, prediction_func):
         """Performs rollout of a given depth, and returns a list of rewards along the trajectory."""
-        # jax.debug.print("MCTS rollout")
         state = node.value
         rewards = deque()
         for _ in range(depth):
@@ -102,8 +102,11 @@ class Mcts:
             policy = policy.squeeze()
             action = jax.random.choice(self.rngkey, self.action_space_size, p=policy).item()
             state, reward = dynamics_func(state, action)
+            state = state.squeeze(axis=0)
+            reward = reward.squeeze()
             rewards.append(reward)
         _, value = prediction_func(state)
+        value = value.squeeze()
         rewards.append(value)
         return rewards
 
@@ -111,7 +114,6 @@ class Mcts:
         """Backpropagate final-state evaluations back to the tree root."""
         if node.id == goal_node.id:
             return
-        # jax.debug.print("MCTS backup")
         G = 0.0
         factor = 1
         for i in range(len(rewards)-1):
@@ -140,7 +142,7 @@ class Mcts:
         return policy
     
     def get_root_value(self, target_policy):
-        value = 0
+        value = 0.0
         for a in range(self.action_space_size):
             value += target_policy[a] * self.q_value[(self.root.id, a)]
         return value

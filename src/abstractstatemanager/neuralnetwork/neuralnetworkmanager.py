@@ -2,6 +2,7 @@ from .neuralnetwork import NeuralNetwork
 from .flax import Representation, Dynamics, Prediction
 from ...config import NNManagerConfig
 from flax import nnx
+import jax
 import jax.numpy as jnp
 import optax
 from .flax.scaling import scale, transform

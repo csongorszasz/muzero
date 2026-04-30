@@ -35,8 +35,6 @@ class Representation(FlaxNN):
 
                 input_planes = ('look_back+1' * 'color_channels' history frames + 'look_back+1' actions) of resolution 96x96
         """
-        # jax.debug.print("x in representation: {x}", x=x)
-        # jax.debug.print("conv1 architecture: {arch}", arch=self.conv1)
         x = nnx.relu(self.conv1(x)) # 48x48
         for r in self.res1:
             x = r(x)

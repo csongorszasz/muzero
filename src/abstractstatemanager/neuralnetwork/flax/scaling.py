@@ -1,8 +1,9 @@
 import jax.numpy as jnp
+import jax
 
 def scale(x, eps=0.001):
     """An invertible scaling function."""
-    return jnp.sign(x) * (jnp.sqrt(x + 1) - 1 + eps * x)
+    return jnp.sign(x) * (jnp.sqrt(jnp.abs(x) + 1) - 1 + eps * x)
 
 def transform(x):
     """Scalar to discrete probability distribution of integers in [-300, 300]."""

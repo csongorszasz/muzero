@@ -126,6 +126,8 @@ of convolutions with stride 2 to reduce the spatial resolution. Specifically, st
 resolution 96x96 and 128 planes (32 history frames of 3 color channels each, concatenated with the corresponding
 32 actions broadcast to planes), we downsample as follows:" (muzero - Silver, 2020, p.14)
 
+> To stabilize learning and bound the activations, the output hidden state is scaled to $[0,1]$.
+
 #### [residual block]
 > "Each such block consists of two rectified batch-normalized convolutional layers with a skip connection." (alphazero, supplementary materials - Silver, 2018, p.16)
 
@@ -184,6 +186,8 @@ resolution 96x96 and 128 planes (32 history frames of 3 color channels each, con
         - relu
         - fully connected (601 units)
         - softmax
+
+> To stabilize learning and bound the activations, the output hidden state is scaled to $[0,1]$.
 
 ### Prediction
 
@@ -248,8 +252,12 @@ output." (muzero - Silver, 2020, p.14)
 
 - compute loss between predicted versus target (policy, value, reward)
 
-        Accumulate over K (roll-ahead) steps the sum of the policy, value and reward losses, then add an L2 regularization term. (muzero - Silver, 2020, pg.19) If prioritized sampling was used, scale by the importance sampling ratio.
+    - Accumulate over K (roll-ahead) steps the sum of the policy, value and reward losses, then add an L2 regularization term. (muzero - Silver, 2020, pg.19) If prioritized sampling was used, scale by the importance sampling ratio.
 
+    - scale each loss head by $1/K$ (K=roll-ahead steps); ensures the loss does not depend on the number of unroll steps
+
+    - (?) scale the gradient at the start of the dynamics function by $1/2$
+        
 - update weights
 - repeat from beginning
 

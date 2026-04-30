@@ -37,31 +37,41 @@ class AbstractStateManager:
         y = self.nnmanager.representation.postprocess(y)
         return y
 
-    def do_dynamics(self, abs_state, action):
+    def do_dynamics(self, abs_state, action, training=False):
         """
         
+        :param training: if True, return an additional un-postprocessed reward prediction
+
         Returns:
             state, reward: the next abstract state and immediate reward resulting from taking the given hypothetical action in given abstract state. Can be passed as a batch.
 
         Includes preprocessing and postprocessing.
         """
         x = self.nnmanager.dynamics.preprocess(abs_state, action)
-        y = self.nnmanager.dynamics(x)
-        y = self.nnmanager.dynamics.postprocess(y)
-        return y
+        y_raw = self.nnmanager.dynamics(x)
+        y_post = self.nnmanager.dynamics.postprocess(y_raw)
+        if training:
+            return y_post[0], y_post[1], y_raw[1]
+        else:
+            return y_post
 
-    def do_prediction(self, abs_state):
+    def do_prediction(self, abs_state, training=False):
         """
         
+        :param training: if True, return an additional un-postprocessed value prediction
+
         Returns:
             policy, value: the policy and value predictions for the given abstract state. Can be passed as a batch.
 
         Includes preprocessing and postprocessing.
         """
         x = self.nnmanager.prediction.preprocess(abs_state)
-        y = self.nnmanager.prediction(x)
-        y = self.nnmanager.prediction.postprocess(y)
-        return y
+        y_raw = self.nnmanager.prediction(x)
+        y_post = self.nnmanager.prediction.postprocess(y_raw)
+        if training:
+            return y_post[0], y_post[1], y_raw[1]
+        else:
+            return y_post
 
     def get_legal_actions(self):
         pass
@@ -71,13 +81,13 @@ class AbstractStateManager:
             pred_policies, pred_values, pred_rewards = [], [], []
             abs_state = self.do_representation(state_history, action_history=action_history)
             for k in range(roll_ahead):
-                policy, value = self.do_prediction(abs_state)
+                policy, _, value_proba = self.do_prediction(abs_state, training=True)
                 pred_policies.append(policy.squeeze())
-                pred_values.append(value.squeeze())
+                pred_values.append(value_proba.squeeze())
                 if k < roll_ahead - 1:
                     next_action = future_actions[k]
-                    abs_state, pred_reward = self.do_dynamics(abs_state, next_action)
-                    pred_rewards.append(pred_reward.squeeze())
+                    abs_state, _, reward_proba = self.do_dynamics(abs_state, next_action, training=True)
+                    pred_rewards.append(reward_proba.squeeze())
             return pred_policies, pred_values, pred_rewards
         
         metrics = self.nnmanager.compute_loss_and_update(

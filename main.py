@@ -44,6 +44,7 @@ def train(program, trainparams):
     click.echo(f"Training run snapshot created: {run_dir}")
 
     program_obj.train(training_config, run_dir)
+    click.echo("done")
 
 @main.command()
 @click.option("-p", "--program", type=click.Path(exists=True, dir_okay=False), help="Path to a MuZero program configuration file.", required=True)

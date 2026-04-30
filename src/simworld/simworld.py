@@ -86,7 +86,6 @@ class SimWorld(ABC):
             # Cast and re-normalize policy
             policy_array = np.array(policy, dtype=np.float64)
             policy_array = policy_array / policy_array.sum()
-            # jax.debug.print("Policy: {pa}", pa=policy_array)
             action = self.get_legal_actions().sample(probability=policy_array)
             return action
             

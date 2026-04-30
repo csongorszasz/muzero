@@ -49,11 +49,12 @@ class NeuralNetworkManager:
 
             pred_policies, pred_values, pred_rewards = roll_ahead_fn()
             loss = 0.0
-            for k in range(len(pred_policies)):
-                loss += jnp.mean((target_policies[k] * jnp.log(pred_policies[k] + 1e-8)))
-                loss += jnp.mean((transform(scale(target_values[k])) * jnp.log(pred_values[k] + 1e-8)))
+            steps = len(pred_policies)
+            for k in range(steps):
+                loss += -jnp.mean((target_policies[k] * jnp.log(pred_policies[k] + 1e-8))) / steps
+                loss += -jnp.mean((transform(scale(target_values[k])) * jnp.log(pred_values[k] + 1e-8))) / steps
                 if k < len(pred_rewards):
-                    loss += jnp.mean((transform(scale(target_rewards[k])) * jnp.log(pred_rewards[k] + 1e-8)))
+                    loss += -jnp.mean((transform(scale(target_rewards[k])) * jnp.log(pred_rewards[k] + 1e-8))) / steps
             self.representation, self.dynamics, self.prediction = orig_r, orig_d, orig_p
 
             return loss

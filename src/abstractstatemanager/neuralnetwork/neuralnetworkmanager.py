@@ -44,13 +44,24 @@ class NeuralNetworkManager:
         optimizer = nnx.Optimizer(container, optax.adamw(learning_rate=3e-4, weight_decay=1e-4), wrt=nnx.Param)
         return cls(r, d, p, optimizer, container)
 
-    def compute_loss_and_update(self, roll_ahead_fn, target_policies, target_values, target_rewards, prioritized_sampling):
-        def loss_fn(container):
-            orig_r, orig_d, orig_p = self.representation, self.dynamics, self.prediction
-            self.representation, self.dynamics, self.prediction = container.r, container.d, container.p
-
-            pred_policies, pred_values, pred_rewards = roll_ahead_fn()
-
+    def train_step(self, state_history, action_history, future_actions, target_policies, target_values, target_rewards, roll_ahead: int, prioritized_sampling: bool):
+        def loss_fn(container, history):
+            pred_policies, pred_values, pred_rewards = [], [], []
+            abs_state = container.r(history)
+            abs_state = container.r.postprocess(abs_state)
+            for k in range(roll_ahead):
+                abs_state = container.p.preprocess(abs_state)
+                policy, value_proba = container.p(abs_state)
+                policy = nnx.softmax(policy)
+                pred_policies.append(policy.squeeze())
+                pred_values.append(value_proba.squeeze())
+                if k < roll_ahead - 1:
+                    next_action = future_actions[k]
+                    abs_state_action = container.d.preprocess(abs_state, next_action)
+                    abs_state, reward_proba = container.d(abs_state_action)
+                    abs_state, _ = container.d.postprocess((abs_state, reward_proba))
+                    pred_rewards.append(reward_proba.squeeze())
+            
             p_loss, v_loss, r_loss = 0.0, 0.0, 0.0
             steps = len(pred_policies)
             for k in range(steps):
@@ -59,8 +70,6 @@ class NeuralNetworkManager:
                 if k < len(pred_rewards):
                     r_loss += -jnp.mean((transform(scale(target_rewards[k])) * jnp.log(pred_rewards[k] + 1e-8))) / steps
             
-            self.representation, self.dynamics, self.prediction = orig_r, orig_d, orig_p
-
             total_loss = p_loss + v_loss + r_loss
             metrics = {
                 "loss/total": total_loss,
@@ -70,8 +79,10 @@ class NeuralNetworkManager:
             }
 
             return total_loss, metrics
-
-        (loss, metrics), grads = nnx.value_and_grad(loss_fn, has_aux=True)(self._container)
+        
+        history = self.representation.preprocess(state_history, action_history=action_history)
+        
+        (loss, metrics), grads = nnx.value_and_grad(loss_fn, has_aux=True)(self._container, history)
         
         self.optimizer.update(self._container, grads)
         

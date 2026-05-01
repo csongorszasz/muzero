@@ -77,28 +77,7 @@ class AbstractStateManager:
         pass
 
     def train_step(self, state_history, action_history, future_actions, target_policies, target_values, target_rewards, roll_ahead: int, prioritized_sampling: bool):
-        def do_roll_ahead():
-            pred_policies, pred_values, pred_rewards = [], [], []
-            abs_state = self.do_representation(state_history, action_history=action_history)
-            for k in range(roll_ahead):
-                policy, _, value_proba = self.do_prediction(abs_state, training=True)
-                pred_policies.append(policy.squeeze())
-                pred_values.append(value_proba.squeeze())
-                if k < roll_ahead - 1:
-                    next_action = future_actions[k]
-                    abs_state, _, reward_proba = self.do_dynamics(abs_state, next_action, training=True)
-                    pred_rewards.append(reward_proba.squeeze())
-            return pred_policies, pred_values, pred_rewards
-        
-        metrics = self.nnmanager.compute_loss_and_update(
-            roll_ahead_fn=do_roll_ahead,
-            target_policies=target_policies,
-            target_values=target_values,
-            target_rewards=target_rewards,
-            prioritized_sampling=prioritized_sampling
-        )
-
-        return metrics
+        return self.nnmanager.train_step(state_history, action_history, future_actions, target_policies, target_values, target_rewards, roll_ahead, prioritized_sampling)
 
     def training_start(self, run_dir: Path, weights_old_dir_name: str):
         self.nnmanager.training_start(run_dir, weights_old_dir_name)

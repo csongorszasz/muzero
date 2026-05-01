@@ -50,7 +50,7 @@ class RlManager:
         writer = SummaryWriter(log_dir=run_dir)
 
         for episode_nr in range(n_episodes):
-            print(f"Episode [{episode_nr}]")
+            print(f"Data generation | Episode [{episode_nr}]")
             self.simworld.generate_initial_state()
             state_history[-1] = self.simworld.cur_state
             epidata = Episode()
@@ -59,6 +59,7 @@ class RlManager:
             start_time = time.time()
 
             for k in range(n_steps):
+                print(f"Step [{k}]")
                 if self.simworld.is_final():
                     print("Early termination of episode at step {k} (instead of {n})", k=k+1, n=n_steps)
                     break
@@ -114,7 +115,9 @@ class RlManager:
 
     def train_step(self, eb: EpisodeBuffer, roll_ahead: int, minibatch_size: int, prioritized_sampling: bool):
         agg_metrics = {}
+        print("Training")
         for m in range(minibatch_size):
+            print(f"Minibatch sample [{m}]")
             episode = eb.sample_episode()
             state_hist, action_hist, future_actions, target_policies, target_values, target_rewards = episode.sample_training_data(self.asm.look_back, roll_ahead, prioritized=prioritized_sampling)
             metrics = self.asm.train_step(state_hist, action_hist, future_actions, target_policies, target_values, target_rewards, roll_ahead, prioritized_sampling)

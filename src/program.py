@@ -97,6 +97,9 @@ class Program:
         self.config.metadata.trained.frames += total_frames
         self.config.metadata.trained.mean_reward = mean_reward
 
+        self.config.nnmanager.representation = (self.run_dir / self.WEIGHTS_NEW_DIR_NAME / "representation.params").absolute().as_posix()
+        self.config.nnmanager.dynamics = (self.run_dir / self.WEIGHTS_NEW_DIR_NAME / "dynamics.params").absolute().as_posix()
+        self.config.nnmanager.prediction = (self.run_dir / self.WEIGHTS_NEW_DIR_NAME / "prediction.params").absolute().as_posix()
         new_program_path = self.run_dir / self.PROGRAM_NEW_FILE_NAME
         self.to_yaml(new_program_path)
 

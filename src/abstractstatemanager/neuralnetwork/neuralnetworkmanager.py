@@ -80,7 +80,9 @@ class NeuralNetworkManager:
         r = Representation(config.look_back, 1 if grayscale else 3, action_space_size, rngs=rngs)
         d = Dynamics(r, rngs=rngs)
         p = Prediction(r, rngs=rngs)
-        # TODO load params from file
+        r.load_params(config.representation)
+        d.load_params(config.dynamics)
+        p.load_params(config.prediction)
 
         container = _ModelContainer(r, d, p)
         optimizer = nnx.Optimizer(container, optax.adamw(learning_rate=3e-4, weight_decay=1e-4), wrt=nnx.Param)

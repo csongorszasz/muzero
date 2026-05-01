@@ -238,6 +238,7 @@ output." (muzero - Silver, 2020, p.14)
 ### Methodology
 
 - data generation with MCTS, saving into episode buffer
+
 - state sampling from episode buffer
 
     > Prioritized experience replay
@@ -262,6 +263,11 @@ output." (muzero - Silver, 2020, p.14)
 - repeat from beginning
 
 ### Hyperparameters
+
+> "Performance in Atari was evaluated using
+50 simulations every fourth time-step, and then repeating the chosen action four times, as in prior work [25]." (muzero - Silver, 2020, p.5)
+
+- [atari] apply frameskip of 4; run MCTS every 4th time step; repeat chosen action 4 times
 
 > "In each case we trained MuZero for K=5 hypothetical steps. Training proceeded for 1 million mini-batches of size 2048 in board games and of size 1024 in Atari. During both training and evaluation, MuZero used 800 simulations for each search in board games, and 50 simulations for each search in Atari." (muzero - Silver, 2020, p.4)
 

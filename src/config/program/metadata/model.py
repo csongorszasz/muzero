@@ -17,4 +17,4 @@ class ProgramMetadataConfig(StrictConfigModel):
 
     @classmethod
     def default(cls, simulator: str) -> ProgramMetadataConfig:
-        return cls(simulator=simulator)
+        return cls(simulator=simulator)      

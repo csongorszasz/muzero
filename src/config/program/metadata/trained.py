@@ -2,5 +2,5 @@ from ...base import StrictConfigModel
 
 
 class ProgramTrainedStatsConfig(StrictConfigModel):
-    episodes: int = 0
-    seconds: float = 0.0
+    frames: int = 0
+    mean_reward: float = 0.0

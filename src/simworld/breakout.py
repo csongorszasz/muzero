@@ -24,7 +24,7 @@ class Breakout(SimWorld):
         # sim.apply(RescaleObservation, min_obs=0, max_obs=1)
         sim.apply(AtariPreprocessing,
             noop_max = 0,
-            frame_skip = 1,
+            frame_skip = 4,
             screen_size = 96,
             terminal_on_life_loss = False,
             grayscale_obs = self.grayscale,

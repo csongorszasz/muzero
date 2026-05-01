@@ -7,7 +7,10 @@ from src.program import Program
 from src.config import TrainingConfig
 import jax
 
-jax.config.update("jax_debug_nans", True)
+# jax.config.update("jax_debug_nans", True)
+# disable jit
+# jax.config.update("jax_disable_jit", True)
+
 
 @click.group()
 def main():
@@ -43,8 +46,7 @@ def train(program, trainparams):
     click.echo(f"Training config: {training_config.to_dict()}")
     click.echo(f"Training run snapshot created: {run_dir}")
 
-    program_obj.train(training_config, run_dir)
-    click.echo("done")
+    program_obj.train(training_config)
 
 @main.command()
 @click.option("-p", "--program", type=click.Path(exists=True, dir_okay=False), help="Path to a MuZero program configuration file.", required=True)

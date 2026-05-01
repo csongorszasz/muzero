@@ -1,0 +1,9 @@
+episodes: 10
+episode_steps: 500
+training_interval: 1 # train nn after this many episodes
+prioritized_sampling: false
+roll_ahead: 5
+mcts_searches: 5 # number of searches in the u-MCTS tree
+max_search_depth: 0 # in a u-Tree rollout (0=no rollouts)
+discount: 0.997 # for Atari
+batch_size: 512

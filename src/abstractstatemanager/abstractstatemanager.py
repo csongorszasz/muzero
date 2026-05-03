@@ -9,12 +9,12 @@ class AbstractStateManager:
     Current mappings are performed via neural networks.
     """
 
-    def __init__(self, action_space_size: int, grayscale: bool, nn_config: Optional[NNManagerConfig] = None):
+    def __init__(self, env_type: str, action_space_size: int, grayscale: bool, nn_config: Optional[NNManagerConfig] = None):
         if nn_config is None:
             raise ValueError("Must provide a NNManagerConfig config to use an AbstractStateManager.")
         
         self.action_space_size = action_space_size
-        self.nnmanager = NeuralNetworkManager.from_config(nn_config, action_space_size, grayscale)
+        self.nnmanager = NeuralNetworkManager.from_config(nn_config, action_space_size, grayscale, env_type)
 
     @property    
     def look_back(self):

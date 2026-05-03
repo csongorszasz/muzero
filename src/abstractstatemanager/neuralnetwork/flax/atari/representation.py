@@ -1,7 +1,7 @@
 from flax import nnx
 from functools import partial
-from .resblock import ResBlock
-from .flaxnn import FlaxNN
+from ..resblock import ResBlock
+from ..flaxnn import FlaxNN
 import jax.numpy as jnp
 import jax
 

@@ -24,7 +24,7 @@ class Program:
         self.config = config
 
         simworld = SimWorld.load(config.metadata.simulator, config.metadata.full_action_space, config.metadata.grayscale) 
-        asm = AbstractStateManager(action_space_size=simworld.get_action_space_size(), grayscale=config.metadata.grayscale, nn_config=self.config.nnmanager)
+        asm = AbstractStateManager(env_type=simworld.get_env_type(), action_space_size=simworld.get_action_space_size(), grayscale=config.metadata.grayscale, nn_config=self.config.nnmanager)
         self.rlmanager = RlManager(simworld, asm)
 
     @classmethod

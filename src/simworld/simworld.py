@@ -27,6 +27,11 @@ class SimWorld(ABC):
         super().__init_subclass__()
         cls.registry[cls.__name__] = cls
 
+    @abstractmethod
+    def get_env_type(self):
+        """E.g.: atari, frozenlake, chess, etc."""
+        pass
+
     @classmethod
     def load(cls, sim_id: str, full_action_space: bool, grayscale: bool):
         return cls.registry[sim_id](full_action_space, grayscale)

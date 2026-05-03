@@ -1,3 +1,4 @@
 from .neuralnetwork import NeuralNetwork
-from .flax import Representation, Dynamics, Prediction, scaling
+from .flax import scaling
 from .neuralnetworkmanager import NeuralNetworkManager
+

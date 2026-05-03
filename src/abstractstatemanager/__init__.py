@@ -1,2 +1,2 @@
 from .abstractstatemanager import AbstractStateManager
-from .neuralnetwork import NeuralNetwork, NeuralNetworkManager, Representation, scaling
+from .neuralnetwork import NeuralNetwork, NeuralNetworkManager, scaling

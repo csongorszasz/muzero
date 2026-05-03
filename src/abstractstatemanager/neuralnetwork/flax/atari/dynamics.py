@@ -1,9 +1,9 @@
 from flax import nnx
 from .representation import Representation
-from .flaxnn import FlaxNN
-from .resblock import ResBlock
+from ..flaxnn import FlaxNN
+from ..resblock import ResBlock
 import jax.numpy as jnp
-from .scaling import *
+from ..scaling import *
 
 class Dynamics(FlaxNN):
     def __init__(self, representation: Representation, rngs: nnx.Rngs):

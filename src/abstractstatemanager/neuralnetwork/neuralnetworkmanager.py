@@ -1,11 +1,11 @@
 from .neuralnetwork import NeuralNetwork
-from .flax import Representation, Dynamics, Prediction
+from .flax.scaling import scale, transform
+from .flax import get_network_classes
 from ...config import NNManagerConfig
 from flax import nnx
 import jax
 import jax.numpy as jnp
 import optax
-from .flax.scaling import scale, transform
 from pathlib import Path
 
 class _ModelContainer(nnx.Module):
@@ -75,11 +75,12 @@ class NeuralNetworkManager:
         self._container = container
 
     @classmethod
-    def from_config(cls, config: NNManagerConfig, action_space_size: int, grayscale: bool):
+    def from_config(cls, config: NNManagerConfig, action_space_size: int, grayscale: bool, env_type: str):
         rngs = nnx.Rngs(config.rng_seed)
-        r = Representation(config.look_back, 1 if grayscale else 3, action_space_size, rngs=rngs)
-        d = Dynamics(r, rngs=rngs)
-        p = Prediction(r, rngs=rngs)
+        r, d, p = get_network_classes(env_type)
+        r = r(config.look_back, 1 if grayscale else 3, action_space_size, rngs=rngs)
+        d = d(r, rngs=rngs)
+        p = p(r, rngs=rngs)
         r.load_params(config.representation)
         d.load_params(config.dynamics)
         p.load_params(config.prediction)

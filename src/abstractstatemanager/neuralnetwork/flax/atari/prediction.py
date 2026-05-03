@@ -1,8 +1,8 @@
 from flax import nnx
 from .representation import Representation
-from .flaxnn import FlaxNN
+from ..flaxnn import FlaxNN
 import jax.numpy as jnp
-from .scaling import *
+from ..scaling import *
 
 class Prediction(FlaxNN):
     """A prediction network implementation crafted for Atari 2600 environments."""

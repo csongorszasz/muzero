@@ -63,3 +63,6 @@ class Boxing(SimWorld):
             self.reset_simulator(render_mode="rgb_array")
         else:
             self.reset_simulator(render_mode="human")
+
+    def get_env_type(self):
+        return "atari"

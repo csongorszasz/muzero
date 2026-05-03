@@ -38,9 +38,11 @@ class Episode:
             raise ValueError("Episode is too short to sample a training chunk with the given roll_ahead.")
         
         if prioritized:
-            # surprise = ...
-            # sampling_probas = ...
-            raise NotImplementedError
+            # inefficient PER implementation
+            value_return_diffs = [np.abs(self.values[i] - self._n_step_return(i)) for i in range(self.length - roll_ahead)]
+            sampling_probas = (np.array(value_return_diffs) ** alpha) / (np.sum(np.array(value_return_diffs) ** alpha) + 1e-8)
+            self.PER_probas = sampling_probas
+            print("PER probabilities:", sampling_probas)
         else:
             sampling_probas = None
 
@@ -58,3 +60,14 @@ class Episode:
         values = self.values[state_idx : state_idx + roll_ahead]
         rewards = self.rewards[state_idx : state_idx + roll_ahead]
         return state_history, action_history, future_actions, policies, values, rewards
+
+    def _n_step_return(self, start_idx, steps=10, discount=0.997):
+        """Returns the n-step return starting from start_idx."""
+        G = 0.0
+        factor = 1.0
+        for i in range(steps):
+            if start_idx + i >= self.length:
+                break
+            G += factor * self.rewards[start_idx + i]
+            factor *= discount
+        return G

@@ -249,8 +249,6 @@ output." (muzero - Silver, 2020, p.14)
 
 - roll ahead K steps
 
-    - [atari] in each MCTS simulation, bootstrap for $n=10$ steps
-
 - compute loss between predicted versus target (policy, value, reward)
 
     - Accumulate over K (roll-ahead) steps the sum of the policy, value and reward losses, then add an L2 regularization term. (muzero - Silver, 2020, pg.19) If prioritized sampling was used, scale by the importance sampling ratio.

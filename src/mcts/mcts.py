@@ -24,6 +24,10 @@ class Mcts:
         self.reward = dict()
         self.state_transition = dict()
 
+        # min-max values
+        self.min_q_value = jnp.inf
+        self.max_q_value = -jnp.inf
+
         # pUCT constants
         self.c1 = 1.25
         self.c2 = 19652
@@ -39,6 +43,15 @@ class Mcts:
         all created via transitioning in hidden space. They are no longer connected to the real environment, so they cannot 
         possibly form the next root of the tree which would be connected to the real state space.
         """
+        # delete existing tree
+        self.root = None
+        self.size = 0
+        self.visit_count.clear()
+        self.q_value.clear()
+        self.proba.clear()
+        self.reward.clear()
+        self.state_transition.clear()
+
         self.root = Node(id=self.size, value=value)
         self.size += 1
 
@@ -46,6 +59,7 @@ class Mcts:
         # link to tree
         self.size += 1
         new_node = Node(id=self.size, value=new_node_value, parent=parent)
+        parent.leaf = False
         
         # init edge stats
         edge = (parent.id, action)
@@ -69,16 +83,20 @@ class Mcts:
         return cur_node, depth
 
     def _tree_policy(self, state: Node):
-        next_action = -jnp.inf
+        max_action_val = -jnp.inf
+        next_action = -1
         for a in range(self.action_space_size):
             cur_edge = (state.id, a)
             sum_all_visit_counts = sum([self.visit_count[(state.id, b)] for b in range(self.action_space_size)])
-            action_val = (self.q_value[cur_edge]
+            action_val = (self.normalize_q_value(self.q_value[cur_edge])
                             + self.proba[cur_edge] * sum_all_visit_counts / (1 + self.visit_count[cur_edge]) 
                             * (self.c1 * jnp.log((sum_all_visit_counts + self.c2 + 1) / self.c2)))
-            next_action = max(next_action, action_val)
+            # print(f"action {a}: q={self.q_value[cur_edge]:.4f}, p={self.proba[cur_edge]:.4f}, n={self.visit_count[cur_edge]}, val={action_val:.4f}")
+            if action_val > max_action_val:
+                max_action_val = action_val
+                next_action = a
         return next_action
-
+    
     def expand(self, leaf, dynamics_func, prediction_func):
         """Expands leaf with a new child for every possible action."""
         policy_prior, _ = prediction_func(leaf.value)
@@ -122,6 +140,7 @@ class Mcts:
         G += factor * rewards[-1]
         edge = self.get_edge(node, node.parent)
         self.q_value[edge] = (self.visit_count[edge] * self.q_value[edge] + G) / (self.visit_count[edge] + 1)
+        self.update_min_max_q_value(self.q_value[edge])
         self.visit_count[edge] += 1
         if node.id != goal_node.id:
             rewards.appendleft(self.reward[edge])
@@ -136,6 +155,7 @@ class Mcts:
 
     def get_policy_from_root_edge_visit_counts(self):
         policy = [self.visit_count[(self.root.id, a)] for a in range(self.action_space_size)]
+        # print(" root visit counts:", policy)
         sum_ = sum(policy)
         policy = [p / sum_ for p in policy]
         policy = jnp.array(policy)
@@ -152,3 +172,26 @@ class Mcts:
         target_policy = self.get_policy_from_root_edge_visit_counts()
         root_value = self.get_root_value(target_policy)
         return target_policy, root_value
+    
+    def dump_stats(self):
+        return {
+            "visit_count": self.visit_count,
+            # "q_value": self.q_value,
+            "proba": self.proba,
+            # "reward": self.reward
+        }
+
+    def add_root_dirichlet_noise(self, alpha: float, epsilon: float):
+        noise = jax.random.dirichlet(self.rngkey, alpha=jnp.array([alpha] * self.action_space_size))
+        for a in range(self.action_space_size):
+            edge = (self.root.id, a)
+            self.proba[edge] = (1 - epsilon) * self.proba[edge] + epsilon * noise[a]
+
+    def update_min_max_q_value(self, q_value):
+        self.min_q_value = min(self.min_q_value, q_value)
+        self.max_q_value = max(self.max_q_value, q_value)
+
+    def normalize_q_value(self, q_value):
+        if self.max_q_value > self.min_q_value:
+            return (q_value - self.min_q_value) / (self.max_q_value - self.min_q_value)
+        return 0.0

@@ -46,7 +46,7 @@ class RlManager:
         mean_reward = 0
         total_frames = 0
         mean_mcts_depth = 0
-        mean_episode_length = 0
+        mean_episode_length = 0 
 
         writer = SummaryWriter(log_dir=run_dir)
 
@@ -59,6 +59,7 @@ class RlManager:
                 epidata = Episode()
                 total_episode_reward = 0
                 mcts_depths = []
+                action_counts = {a: 0 for a in range(self.asm.action_space_size)}
                 step_count = n_steps
                 start_time = time.time()
 
@@ -72,15 +73,22 @@ class RlManager:
                     abs_state = self.asm.do_representation(state_history, action_history=action_history)
                     mcts.init_root(abs_state)
                     for m in range(n_tree_searches):
+                        # print(f"MCTS sim[{m}]")
+                        if m == 1:
+                            mcts.add_root_dirichlet_noise(alpha=0.3, epsilon=0.25)
                         leaf, depth = mcts.search_leaf()
+                        # print(f"tree size before expansion: {mcts.size}")
                         mcts.expand(leaf, self.asm.do_dynamics, self.asm.do_prediction)
+                        # print(f"tree size after expansion: {mcts.size}")
                         random_child = mcts.get_random_child(leaf)
                         rewards = mcts.rollout(random_child, max_search_depth - depth, self.asm.do_dynamics, self.asm.do_prediction)
                         mcts.backprop(random_child, mcts.root, rewards, discount)
                         mcts_depths.append(depth)
+                        # print(" depth:", depth)
                     
                     policy, root_value = mcts.predict()
                     action = jax.random.choice(self.rngkey, self.asm.action_space_size, p=policy).item()
+                    action_counts[action] += 1
                     cur_state = self.simworld.cur_state
                     next_state, reward = self.simworld.step(action)
 
@@ -96,20 +104,22 @@ class RlManager:
                     epidata.append(cur_state, action, policy, root_value, reward)
                 
                 end_time = time.time()
-                fps = n_steps / (end_time - start_time)
+                # fps = n_steps / (end_time - start_time)
                 mean_reward = (mean_reward * episode_nr + total_episode_reward) / (episode_nr + 1)
                 mean_mcts_depth = (mean_mcts_depth * episode_nr + sum(mcts_depths) / len(mcts_depths)) / (episode_nr + 1)
                 mean_episode_length = (mean_episode_length * episode_nr + step_count) / (episode_nr + 1)
-                total_frames += n_steps
+                total_frames += step_count
                 
                 writer.add_scalar("mean_reward", mean_reward, total_frames)
-                writer.add_scalar("fps", fps, total_frames)
+                # writer.add_scalar("fps", fps, total_frames)
                 writer.add_scalar("mean_mcts_search_depth", mean_mcts_depth, total_frames)
                 writer.add_scalar("mean_episode_length(steps)", mean_episode_length, total_frames)
+                for a, count in action_counts.items():
+                    writer.add_scalar(f"action_distribution/action_{a}", count / step_count, total_frames)
                 
                 eb.append(epidata)
 
-                if episode_nr % training_interval == 0:
+                if (episode_nr + 1) % training_interval == 0:
                     metrics = self.train_step(eb, roll_ahead, minibatch_size, prioritized_sampling)
                     if metrics:
                         for k, v in metrics.items():
@@ -159,6 +169,7 @@ class RlManager:
                 action = self.simworld.policy((state_history, action_history), random=random_policy, asm=self.asm)
                 
                 next_state, reward = self.simworld.step(action)
+                print(f"Step [{total_steps+1}] | Action: {action} | Reward: {reward}")
                 # shift history to the left
                 for j in range(self.asm.look_back):
                     state_history[j] = state_history[j+1]

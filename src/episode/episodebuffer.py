@@ -14,3 +14,6 @@ class EpisodeBuffer:
         """Returns a random episode."""
         idx = np.random.randint(0, len(self._buffer))
         return self._buffer[idx]
+    
+    def reset(self):
+        self._buffer = []

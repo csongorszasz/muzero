@@ -1,0 +1,14 @@
+metadata:
+  created: '2026-04-28T12:16:17.463624+00:00'
+  simulator: Breakout
+  full_action_space: false
+  grayscale: true
+  trained:
+    frames: 0
+    mean_reward: 0.0
+nnmanager:
+  look_back: 32
+  rng_seed: 0
+  representation: weights/representation.params
+  dynamics: weights/dynamics.params
+  prediction: weights/prediction.params

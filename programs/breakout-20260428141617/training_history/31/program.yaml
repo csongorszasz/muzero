@@ -1,0 +1,14 @@
+metadata:
+  created: '2026-04-28T12:16:17.463624+00:00'
+  simulator: Breakout
+  full_action_space: false
+  grayscale: true
+  trained:
+    frames: 10000
+    mean_reward: 0.4
+nnmanager:
+  look_back: 32
+  rng_seed: 0
+  representation: /home/chongy/stuff/codespace/muzero/programs/breakout-20260428141617/training_history/31/weights/representation.params
+  dynamics: /home/chongy/stuff/codespace/muzero/programs/breakout-20260428141617/training_history/31/weights/dynamics.params
+  prediction: /home/chongy/stuff/codespace/muzero/programs/breakout-20260428141617/training_history/31/weights/prediction.params

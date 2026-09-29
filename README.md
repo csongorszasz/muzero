@@ -51,6 +51,26 @@ python main.py train \
 Training snapshots and weights are stored in the program's
 `training_history/` directory.
 
+## View training metrics with TensorBoard
+
+TensorBoard is included in the environment. Start it with the directory for
+one training run:
+
+```bash
+tensorboard \
+    --logdir programs/pong-<timestamp>/training_history/0 \
+    --port 6006
+```
+
+Open [http://localhost:6006](http://localhost:6006) in a browser. To compare
+all training runs for a program, use the `training_history/` directory instead:
+
+```bash
+tensorboard \
+    --logdir programs/pong-<timestamp>/training_history \
+    --port 6006
+```
+
 Play a program:
 
 ```bash

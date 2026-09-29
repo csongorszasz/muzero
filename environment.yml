@@ -76,6 +76,7 @@ dependencies:
       - farama-notifications==0.0.4
       - flax==0.12.6
       - fsspec==2026.9.0
+      - grpcio==1.84.0
       - gymnasium==1.2.3
       - humanize==4.16.0
       - jax==0.9.1
@@ -84,7 +85,9 @@ dependencies:
       - jaxlib==0.9.1
       - jaxtyping==0.3.11
       - loguru==0.7.3
+      - markdown==3.11
       - markdown-it-py==4.2.0
+      - markupsafe==3.0.3
       - marshmallow==3.26.2
       - mdurl==0.1.2
       - ml-dtypes==0.6.0
@@ -109,6 +112,7 @@ dependencies:
       - optax==0.2.8
       - orbax-checkpoint==0.12.6
       - orbax-export==0.0.8
+      - pillow==12.3.0
       - prometheus-client==0.26.0
       - protobuf==7.36.2
       - pydantic==2.13.5
@@ -116,7 +120,10 @@ dependencies:
       - pyyaml==6.0.3
       - rich==15.0.0
       - scipy==1.17.1
+      - setuptools==84.0.0
       - simplejson==4.1.2
+      - tensorboard==2.21.0
+      - tensorboard-data-server==0.7.2
       - tensorboardx==2.6.5
       - tensorstore==0.1.85
       - treescope==0.1.10
@@ -125,4 +132,6 @@ dependencies:
       - typing-inspection==0.4.4
       - uvloop==0.22.1
       - wadler-lindig==0.1.7
+      - werkzeug==3.1.9
       - zipp==4.1.0
+prefix: /home/csongorszasz/.conda/envs/muzero-csongor

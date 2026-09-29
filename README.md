@@ -4,17 +4,62 @@ Reimplementation of the MuZero algorithm (successor of AlphaZero) by Google Deep
 
 MuZero was shown to achieve superhuman performance on a wide range of Atari 2600 games and board games like Chess, Go and many others. It does so without having ingrained any human knowledge about the game, identical to AlphaZero, but plans ahead for its actions inside a learned model of the environment instead of the real environment.
 
-# How to run
+# Setup and running
 
-> Prerequisites:
+## Prerequisites
+
 - [Conda](https://docs.conda.io/en/latest/)
+- Linux
+- NVIDIA GPU with >= 4GB VRAM (for training)
 
-> Run in terminal:
-```
+## Create the environment
+
+```bash
 conda env create -f environment.yml
-conda activate muzero-csongorszasz-py3.13
-python main.py # display CLI help message
+conda activate muzero-csongor
 ```
+
+With an NVIDIA driver and compatible CUDA libraries, `jax.devices()` should
+include a CUDA device. Otherwise JAX falls back to the CPU.
+
+## Run the CLI
+
+Running the script without a subcommand only displays the help text. List the
+available commands with:
+
+```bash
+python main.py --help
+```
+
+Create a new program instance. Simulator names are case-sensitive class names:
+
+```bash
+python main.py create --simulator Pong
+```
+
+The command creates `programs/pong-<timestamp>/program.yaml`. Other available
+simulators include `Breakout`, `Boxing`, and `FrozenLake`.
+
+Train a program using one of the training configurations in `trainings/`:
+
+```bash
+python main.py train \
+    --program programs/pong-<timestamp>/program.yaml \
+    --trainparams trainings/pong_prod.yaml
+```
+
+Training snapshots and weights are stored in the program's
+`training_history/` directory.
+
+Play a program:
+
+```bash
+python main.py play \
+    --program programs/pong-<timestamp>/program.yaml
+```
+
+Use `--random` for a random policy or `--no-human-render` to disable the game
+window. Run `python main.py <command> --help` for command-specific options.
 
 # Detailed overview of the system
 

@@ -89,8 +89,8 @@ class Mcts:
             cur_edge = (state.id, a)
             sum_all_visit_counts = sum([self.visit_count[(state.id, b)] for b in range(self.action_space_size)])
             action_val = (self.normalize_q_value(self.q_value[cur_edge])
-                            + self.proba[cur_edge] * sum_all_visit_counts / (1 + self.visit_count[cur_edge]) 
-                            * (self.c1 * jnp.log((sum_all_visit_counts + self.c2 + 1) / self.c2)))
+                            + self.proba[cur_edge] * jnp.sqrt(sum_all_visit_counts) / (1 + self.visit_count[cur_edge]) 
+                            * (self.c1 + jnp.log((sum_all_visit_counts + self.c2 + 1) / self.c2)))
             # print(f"action {a}: q={self.q_value[cur_edge]:.4f}, p={self.proba[cur_edge]:.4f}, n={self.visit_count[cur_edge]}, val={action_val:.4f}")
             if action_val > max_action_val:
                 max_action_val = action_val

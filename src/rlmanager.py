@@ -110,6 +110,7 @@ class RlManager:
                 mean_episode_length = (mean_episode_length * episode_nr + step_count) / (episode_nr + 1)
                 total_frames += step_count
                 
+                writer.add_scalar("episode_reward", total_episode_reward, total_frames)
                 writer.add_scalar("mean_reward", mean_reward, total_frames)
                 # writer.add_scalar("fps", fps, total_frames)
                 writer.add_scalar("mean_mcts_search_depth", mean_mcts_depth, total_frames)

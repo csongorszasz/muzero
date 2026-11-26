@@ -1,0 +1,9 @@
+episodes: 3
+episode_steps: 12
+training_interval: 1
+prioritized_sampling: false
+roll_ahead: 3
+mcts_searches: 10
+max_search_depth: 0
+discount: 0.97
+batch_size: 16

@@ -1,0 +1,18 @@
+RepeatBandit diagnostics/configs/bandit.yaml 0 B-rng-s0 rng
+RepeatBandit diagnostics/configs/bandit.yaml 1 B-rng-s1 rng
+RepeatBandit diagnostics/configs/bandit.yaml 2 B-rng-s2 rng
+RepeatBandit diagnostics/configs/bandit.yaml 0 B-rng+qreward-s0 rng qreward
+RepeatBandit diagnostics/configs/bandit.yaml 1 B-rng+qreward-s1 rng qreward
+RepeatBandit diagnostics/configs/bandit.yaml 2 B-rng+qreward-s2 rng qreward
+Catch diagnostics/configs/catch.yaml 0 C-base-s0 
+Catch diagnostics/configs/catch.yaml 1 C-base-s1 
+Catch diagnostics/configs/catch.yaml 2 C-base-s2 
+Catch diagnostics/configs/catch.yaml 0 C-rng-s0 rng
+Catch diagnostics/configs/catch.yaml 1 C-rng-s1 rng
+Catch diagnostics/configs/catch.yaml 2 C-rng-s2 rng
+Catch diagnostics/configs/catch.yaml 0 C-rng+qreward-s0 rng qreward
+Catch diagnostics/configs/catch.yaml 1 C-rng+qreward-s1 rng qreward
+Catch diagnostics/configs/catch.yaml 2 C-rng+qreward-s2 rng qreward
+Catch diagnostics/configs/catch.yaml 0 C-all-s0 qreward rng minmax reprnorm history valuetarget
+Catch diagnostics/configs/catch.yaml 1 C-all-s1 qreward rng minmax reprnorm history valuetarget
+Catch diagnostics/configs/catch.yaml 2 C-all-s2 qreward rng minmax reprnorm history valuetarget

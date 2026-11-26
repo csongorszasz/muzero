@@ -1,0 +1,9 @@
+RepeatBandit diagnostics/configs/bandit.yaml 0 B-base-s0
+RepeatBandit diagnostics/configs/bandit.yaml 1 B-base-s1
+RepeatBandit diagnostics/configs/bandit.yaml 2 B-base-s2
+RepeatBandit diagnostics/configs/bandit.yaml 0 B-qreward-s0 qreward
+RepeatBandit diagnostics/configs/bandit.yaml 1 B-qreward-s1 qreward
+RepeatBandit diagnostics/configs/bandit.yaml 2 B-qreward-s2 qreward
+RepeatBandit diagnostics/configs/bandit.yaml 0 B-all-s0 qreward rng minmax reprnorm history valuetarget
+RepeatBandit diagnostics/configs/bandit.yaml 1 B-all-s1 qreward rng minmax reprnorm history valuetarget
+RepeatBandit diagnostics/configs/bandit.yaml 2 B-all-s2 qreward rng minmax reprnorm history valuetarget

@@ -1,0 +1,12 @@
+RepeatBandit diagnostics/configs/bandit.yaml 0 B-all8+losssum-s0 qreward rng minmax reprnorm history valuetarget unvisited zeroinit losssum
+RepeatBandit diagnostics/configs/bandit.yaml 1 B-all8+losssum-s1 qreward rng minmax reprnorm history valuetarget unvisited zeroinit losssum
+RepeatBandit diagnostics/configs/bandit.yaml 2 B-all8+losssum-s2 qreward rng minmax reprnorm history valuetarget unvisited zeroinit losssum
+RepeatBandit diagnostics/configs/bandit.yaml 0 B-rng+qreward+losssum-s0 rng qreward losssum
+RepeatBandit diagnostics/configs/bandit.yaml 1 B-rng+qreward+losssum-s1 rng qreward losssum
+RepeatBandit diagnostics/configs/bandit.yaml 2 B-rng+qreward+losssum-s2 rng qreward losssum
+Catch diagnostics/configs/catch.yaml 0 C-all8+losssum-s0 qreward rng minmax reprnorm history valuetarget unvisited zeroinit losssum
+Catch diagnostics/configs/catch.yaml 1 C-all8+losssum-s1 qreward rng minmax reprnorm history valuetarget unvisited zeroinit losssum
+Catch diagnostics/configs/catch.yaml 2 C-all8+losssum-s2 qreward rng minmax reprnorm history valuetarget unvisited zeroinit losssum
+Catch diagnostics/configs/catch.yaml 0 C-all8-s0 qreward rng minmax reprnorm history valuetarget unvisited zeroinit
+Catch diagnostics/configs/catch.yaml 1 C-all8-s1 qreward rng minmax reprnorm history valuetarget unvisited zeroinit
+Catch diagnostics/configs/catch.yaml 2 C-all8-s2 qreward rng minmax reprnorm history valuetarget unvisited zeroinit

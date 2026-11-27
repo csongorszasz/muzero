@@ -149,18 +149,12 @@ class RlManager:
         return total_frames, mean_reward
 
     def train_step(self, eb: EpisodeBuffer, roll_ahead: int, td_steps: int, discount: float, minibatch_size: int, prioritized_sampling: bool):
-        agg_metrics = {}
-        print("Training")
-        for m in range(minibatch_size):
-            print(f"Minibatch sample [{m+1}/{minibatch_size}]")
-            episode = eb.sample_episode()
-            state_hist, action_hist, future_actions, target_policies, target_values, target_rewards = episode.sample_training_data(self.asm.look_back, roll_ahead, td_steps, discount, prioritized=prioritized_sampling)
-            metrics = self.asm.train_step(state_hist, action_hist, future_actions, target_policies, target_values, target_rewards, roll_ahead, prioritized_sampling)
-            
-            for k, v in metrics.items():
-                agg_metrics[k] = agg_metrics.get(k, 0.0) + float(v)
-                
-        return agg_metrics
+        print(f"Training (one batched update, batch size {minibatch_size})")
+        samples = [eb.sample_episode().sample_training_data(self.asm.look_back, roll_ahead, td_steps, discount, prioritized=prioritized_sampling)
+                   for _ in range(minibatch_size)]
+        state_hist, action_hist, future_actions, target_policies, target_values, target_rewards = (list(x) for x in zip(*samples))
+        metrics = self.asm.train_step(state_hist, action_hist, future_actions, target_policies, target_values, target_rewards, roll_ahead, prioritized_sampling)
+        return {k: float(v) for k, v in metrics.items()}
 
     def act(self, episodes: int, random_policy: bool, no_human_render: bool):
         """Runs the episode loop in evaluation mode."""

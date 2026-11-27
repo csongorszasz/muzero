@@ -17,31 +17,34 @@ class _ModelContainer(nnx.Module):
 
 @nnx.jit(static_argnames=['roll_ahead'])
 def _train_step(container, optimizer, history, future_actions, target_policies, target_values, target_rewards, roll_ahead: int):
+    """One batched update.
+
+    Shapes (B = batch size, K = roll_ahead, A = number of actions):
+        history (B, 96, 96, planes), future_actions (K, B) int, target_policies (K, B, A),
+        target_values (K, B), target_rewards (K, B)
+
+    Loss = batch mean of the per-sample sum over unroll steps of the true cross-entropies, each step scaled by 1/K.
+    """
+    to_bins = jax.vmap(lambda v: transform(scale(v)))  # (B,) scalars -> (B, 601) two-hot targets
+
+    def cross_entropy(target, proba):
+        return jnp.mean(-jnp.sum(target * jnp.log(proba + 1e-8), axis=-1))  # sum over bins/actions, mean over batch
+
     def loss_fn(container, history):
-        pred_policies, pred_values, pred_rewards = [], [], []
         abs_state = container.r(history)
         abs_state = container.r.postprocess(abs_state)
+        p_loss, v_loss, r_loss = 0.0, 0.0, 0.0
         for k in range(roll_ahead):
             abs_state = container.p.preprocess(abs_state)
-            policy, value_proba = container.p(abs_state)
-            policy = nnx.softmax(policy)
-            pred_policies.append(policy.squeeze())
-            pred_values.append(value_proba.squeeze())
+            policy_logits, value_proba = container.p(abs_state)
+            p_loss += cross_entropy(target_policies[k], nnx.softmax(policy_logits)) / roll_ahead
+            v_loss += cross_entropy(to_bins(target_values[k]), value_proba) / roll_ahead
             if k < roll_ahead - 1:
-                next_action = future_actions[k]
-                abs_state_action = container.d.preprocess(abs_state, next_action)
+                abs_state_action = container.d.preprocess(abs_state, future_actions[k])
                 abs_state, reward_proba = container.d(abs_state_action)
                 abs_state, _ = container.d.postprocess((abs_state, reward_proba))
-                pred_rewards.append(reward_proba.squeeze())
-        
-        p_loss, v_loss, r_loss = 0.0, 0.0, 0.0
-        steps = len(pred_policies)
-        for k in range(steps):
-            p_loss += -jnp.sum((target_policies[k] * jnp.log(pred_policies[k] + 1e-8))) / steps
-            v_loss += -jnp.sum((transform(scale(target_values[k])) * jnp.log(pred_values[k] + 1e-8))) / steps
-            if k < len(pred_rewards):
-                r_loss += -jnp.sum((transform(scale(target_rewards[k])) * jnp.log(pred_rewards[k] + 1e-8))) / steps
-        
+                r_loss += cross_entropy(to_bins(target_rewards[k]), reward_proba) / roll_ahead
+
         total_loss = p_loss + v_loss + r_loss
         metrics = {
             "loss/total": total_loss,
@@ -86,22 +89,33 @@ class NeuralNetworkManager:
         p.load_params(config.prediction)
 
         container = _ModelContainer(r, d, p)
+        container.eval()  # acting/search use BatchNorm running averages; train_step switches to train mode
         optimizer = nnx.Optimizer(container, optax.adamw(learning_rate=3e-4, weight_decay=1e-4), wrt=nnx.Param)
         return cls(r, d, p, optimizer, container)
 
     def train_step(self, state_history, action_history, future_actions, target_policies, target_values, target_rewards, roll_ahead: int, prioritized_sampling: bool):
-        history = self.representation.preprocess(state_history, action_history=action_history)
-        
-        metrics = _train_step(
-            self._container, 
-            self.optimizer, 
-            history, 
-            future_actions, 
-            target_policies, 
-            target_values, 
-            target_rewards, 
-            roll_ahead
-        )
+        """One batched update. Every argument except roll_ahead/prioritized_sampling is a list with one entry per sample."""
+        history = self.representation.preprocess(state_history, action_history=action_history)  # (B, 96, 96, planes)
+        future_actions = jnp.asarray(future_actions, dtype=jnp.int32).T                           # (K, B)
+        target_policies = jnp.stack([jnp.stack([jnp.asarray(p, dtype=jnp.float32) for p in sample])
+                                     for sample in target_policies], axis=1)                     # (K, B, A)
+        target_values = jnp.asarray(target_values, dtype=jnp.float32).T                           # (K, B)
+        target_rewards = jnp.asarray(target_rewards, dtype=jnp.float32).T                         # (K, B)
+
+        self._container.train()  # BatchNorm: batch statistics + running-average updates
+        try:
+            metrics = _train_step(
+                self._container, 
+                self.optimizer, 
+                history, 
+                future_actions, 
+                target_policies, 
+                target_values, 
+                target_rewards, 
+                roll_ahead
+            )
+        finally:
+            self._container.eval()
         
         return metrics
     

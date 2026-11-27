@@ -37,10 +37,10 @@ def _train_step(container, optimizer, history, future_actions, target_policies, 
         p_loss, v_loss, r_loss = 0.0, 0.0, 0.0
         steps = len(pred_policies)
         for k in range(steps):
-            p_loss += -jnp.mean((target_policies[k] * jnp.log(pred_policies[k] + 1e-8))) / steps
-            v_loss += -jnp.mean((transform(scale(target_values[k])) * jnp.log(pred_values[k] + 1e-8))) / steps
+            p_loss += -jnp.sum((target_policies[k] * jnp.log(pred_policies[k] + 1e-8))) / steps
+            v_loss += -jnp.sum((transform(scale(target_values[k])) * jnp.log(pred_values[k] + 1e-8))) / steps
             if k < len(pred_rewards):
-                r_loss += -jnp.mean((transform(scale(target_rewards[k])) * jnp.log(pred_rewards[k] + 1e-8))) / steps
+                r_loss += -jnp.sum((transform(scale(target_rewards[k])) * jnp.log(pred_rewards[k] + 1e-8))) / steps
         
         total_loss = p_loss + v_loss + r_loss
         metrics = {

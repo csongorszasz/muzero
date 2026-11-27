@@ -45,8 +45,6 @@ class RlManager:
 
         mcts = Mcts(self.asm.action_space_size)
         eb = EpisodeBuffer()
-        state_history = [None] * (self.asm.look_back+1) # None = blank state
-        action_history = [None] * (self.asm.look_back+1) # None = no-op
         mean_reward = 0
         total_frames = 0
         mean_mcts_depth = 0
@@ -61,6 +59,8 @@ class RlManager:
             for episode_nr in range(n_episodes):
                 print(f"Data generation | Episode [{episode_nr+1}/{n_episodes}]")
                 self.simworld.generate_initial_state()
+                state_history = [None] * (self.asm.look_back+1) # None = blank state
+                action_history = [None] * (self.asm.look_back+1) # None = no-op
                 state_history[-1] = self.simworld.cur_state
                 epidata = Episode()
                 total_episode_reward = 0
@@ -165,14 +165,15 @@ class RlManager:
         """Runs the episode loop in evaluation mode."""
         self.simworld.eval_mode(no_human_render=no_human_render)
         
-        state_history = [None] * (self.asm.look_back+1) # None = blank state
-        action_history = [None] * (self.asm.look_back+1) # None = no-op
         mean_reward = 0
         
         
         for e in range(episodes):
             jax.debug.print("Starting episode nr. {e}", e=e)
             self.simworld.generate_initial_state()
+            # fresh history every episode
+            state_history = [None] * (self.asm.look_back+1) # None = blank state
+            action_history = [None] * (self.asm.look_back+1) # None = no-op
             state_history[-1] = self.simworld.cur_state # init history with starting state
             # jax.debug.print("Initial state: {s}", s=self.simworld.cur_state.shape)
             total_episode_reward = 0

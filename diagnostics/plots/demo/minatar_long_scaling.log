@@ -1,0 +1,31 @@
+E1127 23:29:40.882631 1090756 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1127 23:29:43.134746 1090754 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1127 23:29:45.566417 1090763 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1127 23:29:50.309072 1090762 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1127 23:29:55.241108 1090763 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1127 23:29:57.976530 1090759 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/representation.params
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/dynamics.params
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/prediction.params
+L-minatar-long-20261127215159    final                  sims=  0: mean return  14.400  (22s)
+E1127 23:30:06.928770 1090755 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1127 23:30:15.233542 1090761 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1127 23:30:23.632438 1090763 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1127 23:30:30.291581 1090763 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/representation.params
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/dynamics.params
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/prediction.params
+L-minatar-long-20261127215159    final                  sims=  4: mean return  19.067  (42s)
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/representation.params
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/dynamics.params
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/prediction.params
+L-minatar-long-20261127215159    final                  sims=  8: mean return  33.133  (26s)
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/representation.params
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/dynamics.params
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/prediction.params
+L-minatar-long-20261127215159    final                  sims= 16: mean return  32.367  (32s)
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/representation.params
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/dynamics.params
+Loaded parameters from diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/prediction.params
+L-minatar-long-20261127215159    final                  sims= 32: mean return  34.700  (105s)
+wrote diagnostics/plots/demo/minatar_long_scaling.png

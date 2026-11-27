@@ -204,3 +204,95 @@ $PY -m diagnostics.viz_curves out.png "label=diagnostics/runs/phaseD/D1-minatar-
 - **Training on positions:** the replay samples an episode uniformly, then a position, as the repo always did. MuZero samples positions uniformly or by priority, which weights long episodes more. Left unchanged, because changing it would alter the algorithm.
 - **Episodes ending on a step limit are treated as terminal** for value targets.
 
+
+## Part 3: MinAtar Breakout trained until the curve flattens
+
+**Goal:** push one configuration as far as about 3–4 h allow. **Constraint:** speed tricks and hyperparameters only. The repo's replay sampling and the algorithm are unchanged.
+
+### Speed (one process, RTX 3050, 16 simulations, 1 update per 8 environment steps, batch 128)
+
+| change | env steps/s |
+|---|---|
+| 16 parallel games (previous setting) | 153 |
+| 32 / 64 parallel games | 190 / 203 |
+| + **all updates of a training round in one compiled `lax.scan` call** (`NeuralNetworkManager.train_steps`) | 198 / 224 |
+| + **visit-count policy built on the host** (`Mcts.get_policy_from_root_edge_visit_counts` returned a JAX array that was then read element by element; about 30–40 s per 200 s went to device round trips) | 237 / **279** |
+
+**Profiling (64 games):**
+- Before these changes: about 45% of the time was GPU training compute (about 13 ms per update) and about 40% search. Device round trips and single-op dispatches from Python were a large share of the search time.
+- One update was about 29 ms in total: 13 ms of GPU compute and 14 ms of per-call overhead (Flax graph handling, train/eval switching, re-splitting for inference, fetching metrics). The scan pays that overhead once per round.
+
+**Equivalence:**
+- `test_scanned_updates_equal_sequential`: 3 SGD updates in one scanned call match 3 sequential updates to 6·10⁻⁸ in every parameter.
+- With Adam, parameters whose true gradient is about 0 differ by up to about lr. These are conv biases cancelled by BatchNorm, where Adam normalises float noise into steps of order lr. The network outputs still agree to about 2·10⁻⁴.
+- The full suite passes, now 18 tests.
+
+**Evaluation off the critical path:** `diagnostics/eval_watch.py` evaluates each checkpoint in a separate CPU process (30 greedy episodes), so training never waits for long evaluation episodes.
+
+### Short sweep (one seed each, 4 runs sharing the GPU, `diagnostics/configs/minatar_sweep_*.yaml`)
+
+Training return is the mean of the 300 episodes before each mark; wall seconds while sharing the GPU are in brackets.
+
+| run | 40k frames | 60k | 80k | 100k |
+|---|---|---|---|---|
+| **A**: 16 sims, 32 ch, 1 update / 8 steps, 64 games | 2.97 (381 s) | 3.90 (592 s) | 4.56 (800 s) | **6.70 (1006 s)** |
+| B: A + 1 update / 4 steps | 2.56 (668 s) | 3.13 (1015 s) | – | – |
+| C: A + 64 channels | 3.42 (694 s) | 4.13 (1041 s) | – | – |
+| D: A + 32 simulations | 3.70 (557 s) | 4.42 (823 s) | 4.97 (1091 s) | – |
+
+**Reading the sweep:**
+- **Per frame,** 32 simulations (D) and 64 channels (C) are 6–25% ahead of A, and the higher replay ratio (B) is behind.
+- **Per wall-clock second,** A is clearly best. Alone on the GPU, A also runs about 280 steps/s, against slower speeds for C (training costs about 3×) and D (search costs 2×).
+- **Choice:** with a time budget, A, plus MuZero's exponential learning-rate decay (×0.1 per 200k updates).
+- **Caveat:** single seeds. Earlier, seeds of one configuration differed 3×, so the small per-frame differences aren't significant.
+
+**Plot:** `plots/demo/minatar_sweep.png`.
+
+### Long run: plateau at about 30 (`diagnostics/configs/minatar_long.yaml`, seed 1)
+
+**Settings:** sweep winner A, plus learning-rate decay 1e-3 · 0.1^(update / 200k). 64 parallel games, 16 simulations, batch 128, 1 update per 8 steps, replay buffer of 200k steps. The temperature schedule is 1 → 0.5 → 0.25 at 50% / 75% of a 2.2M-frame cap.
+
+**Throughput:** 263 steps/s throughout, so 1.54M frames and about 192k updates in **97 min** (stopped at the plateau). A separate CPU process scored every checkpoint (every 80k frames) on 30 greedy episodes.
+
+| frames | 80k | 160k | 240k | 320k | 400k | 480k | 560k | 640k | 720k | 800k | 880k | 960k | 1.04M | 1.12M | 1.2M | 1.28M | 1.36M | 1.44M |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| greedy evaluation (30 episodes) | 6.2 | 10.8 | 21.4 | 19.9 | 29.4 | 26.1 | 29.6 | 39.0 | 27.6 | 27.5 | 29.1 | 32.1 | 27.8 | 34.0 | 34.3 | 27.4 | 34.5 | 30.9 |
+
+| frames (100k windows) | 0–100k | 100k | 200k | 300k | 400k | 500k | 600k | 700k | 800k | 900k | 1.0M | **1.1M** | 1.2M | 1.3M | 1.4M | 1.5M |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| training return (with exploration) | 2.9 | 6.0 | 8.1 | 10.0 | 10.9 | 11.8 | 11.2 | 10.5 | 10.9 | 10.5 | 10.0 | **21.3** | 20.1 | 19.4 | 20.9 | 19.8 |
+
+**Plateau:**
+- **Greedy evaluation** rises until about 400–640k frames and then stays at **about 30 ± 4 for roughly 1M frames**.
+- **The stop rule** (mean of the last 3 evaluations within 5% of the 3 before, and training return no longer rising) was met at 1.04M frames, −7.7%. I ran on past the first temperature step to confirm it, and stopped at 1.54M (last test −3.5%).
+- **The training-return jump at 1.1M** is the scheduled drop of the exploration temperature from 1 to 0.5, so training actions are sampled less randomly. The return is flat before and after the jump, and the greedy evaluation doesn't change there.
+- **The learning-rate decay** to about 0.1 × 1e-3 by the end didn't move the greedy evaluation either.
+
+**Final network (30 episodes per setting):**
+
+| simulations per move | 0 (prior only) | 4 | 8 | 16 (training setting) | 32 |
+|---|---|---|---|---|---|
+| greedy return | 14.4 | 19.1 | 33.1 | **32.4** | **34.7** |
+
+Previous runs (400k frames, 16 games, no decay): 9.5 / 13.6 / 31.5. Random play scores 0.35.
+
+**What the plateau consists of** (last 8 evaluations, 240 episodes): mean 31.7, median 29, maximum 99.
+- **34% lose the ball before scoring 25.**
+- **30% stop at 25–30.** In MinAtar Breakout the wall of 30 bricks only refills once every brick is cleared. These episodes clear 29 and then keep the ball alive without ever hitting the last brick. Two evaluation episodes at 480k frames ran into the 5,000-step cap this way, stuck at 29; the step cap never truncated a rising score.
+- **36% clear the wall** and continue; 5% exceed 60.
+
+So the ceiling comes from two skills the agent hasn't mastered: never missing the ball, and aiming deliberately at the last brick. Both need precise planning several steps ahead.
+
+**Plots:**
+- `plots/demo/minatar_long_curves.png`: evaluation, training return, episode length and loss over frames.
+- `plots/demo/minatar_long_scaling.png`: search scaling of the final network.
+- `plots/demo/minatar_long_episode.gif`: a greedy episode scoring 67.
+
+**Why it flattens here (not tested; would need changes beyond hyperparameters, or more compute):**
+- **Stale targets.** Value targets bootstrap from search values stored when the data was collected. MuZero Reanalyse recomputes them, but that's out of scope here.
+- **Sampling per episode, not per position.** The replay draws episodes uniformly, so the rare long, good episodes, which contain the late-wall states, are underrepresented. This is kept as in the repo.
+- **Short planning horizon.** γ = 0.99 and 16 simulations favour staying alive over aiming at the last brick.
+- **Sweep hints, single seeds:** 32 simulations and 64 channels learned 6–25% faster per frame, but cost 1.4–3× more time.
+
+**Limits:** one seed for the long run (seeds differed 3× before), and a single configuration, so 30 is this setting's plateau, not MinAtar Breakout's ceiling for MuZero.
+

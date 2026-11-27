@@ -1,0 +1,46 @@
+{
+ "A: 16 sims, 32ch, 1 upd/8 steps": {
+  "n": 1,
+  "final_eval_per_seed": [
+   8.8
+  ],
+  "final_eval_mean": 8.8,
+  "frames": 100352,
+  "best_eval_per_seed": [
+   8.8
+  ]
+ },
+ "B: A + 1 upd/4 steps": {
+  "n": 1,
+  "final_eval_per_seed": [
+   7.5
+  ],
+  "final_eval_mean": 7.5,
+  "frames": 60352,
+  "best_eval_per_seed": [
+   7.5
+  ]
+ },
+ "C: A + 64 channels": {
+  "n": 1,
+  "final_eval_per_seed": [
+   8.4
+  ],
+  "final_eval_mean": 8.4,
+  "frames": 60352,
+  "best_eval_per_seed": [
+   8.4
+  ]
+ },
+ "D: A + 32 sims": {
+  "n": 1,
+  "final_eval_per_seed": [
+   6.1
+  ],
+  "final_eval_mean": 6.1,
+  "frames": 80320,
+  "best_eval_per_seed": [
+   6.1
+  ]
+ }
+}

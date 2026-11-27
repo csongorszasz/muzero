@@ -1,0 +1,13 @@
+{
+ "long run (A + lr decay, 64 games)": {
+  "n": 1,
+  "final_eval_per_seed": [
+   30.87
+  ],
+  "final_eval_mean": 30.866666666666667,
+  "frames": 1440320,
+  "best_eval_per_seed": [
+   38.97
+  ]
+ }
+}

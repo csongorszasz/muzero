@@ -2,6 +2,7 @@ from flax import nnx
 from functools import partial
 from ..resblock import ResBlock
 from ..flaxnn import FlaxNN
+from ..scaling import spatial_min_max
 import jax.numpy as jnp
 import jax
 
@@ -76,7 +77,6 @@ class Representation(FlaxNN):
 
         Works for both (H,W,C) and (B,H,W,C) inputs, matching Dynamics.postprocess.
         """
-        min_ = jnp.min(y, axis=(-3,-2), keepdims=True)
-        maxs_ = jnp.max(y, axis=(-3,-2), keepdims=True)
+        min_, maxs_ = spatial_min_max(y)
         y = (y - min_) / (maxs_ - min_ + 1e-8)
         return y

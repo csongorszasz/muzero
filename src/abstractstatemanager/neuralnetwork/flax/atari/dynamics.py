@@ -60,8 +60,7 @@ class Dynamics(FlaxNN):
         """
         """"""
         state, reward = y
-        min_ = jnp.min(state, axis=(1,2), keepdims=True)
-        max_ = jnp.max(state, axis=(1,2), keepdims=True)
+        min_, max_ = spatial_min_max(state)
         state = (state - min_) / (max_ - min_ + 1e-8)
         reward = invert_scale(invert_transform(reward))
         return state, reward

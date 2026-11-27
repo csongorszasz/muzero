@@ -26,3 +26,20 @@ def invert_transform(y):
     expected_value = jnp.sum(indices * y, axis=-1)
     return expected_value
     
+
+
+def spatial_min_max(x):
+    """Per-channel minimum and maximum over the spatial axes (H, W) of (..., H, W, C) arrays, keepdims.
+
+    Picks the extreme elements by argmin/argmax + take_along_axis instead of jnp.min/jnp.max. Forward values are
+    identical; the gradient goes to exactly one element. (jnp.max's gradient divides by the number of elements equal
+    to the maximum; under jit, XLA can recompute the operand in a different fusion so that no element compares equal,
+    giving 0/0 = NaN gradients.)
+    """
+    H, W, C = x.shape[-3:]
+    flat = x.reshape(x.shape[:-3] + (H * W, C))
+    i_min = jnp.argmin(flat, axis=-2, keepdims=True)
+    i_max = jnp.argmax(flat, axis=-2, keepdims=True)
+    mn = jnp.take_along_axis(flat, i_min, axis=-2)
+    mx = jnp.take_along_axis(flat, i_max, axis=-2)
+    return mn.reshape(x.shape[:-3] + (1, 1, C)), mx.reshape(x.shape[:-3] + (1, 1, C))

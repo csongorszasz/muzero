@@ -16,11 +16,25 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 ACOL = ["#4C72B0", "#DD8452", "#55A868", "#C44E52", "#8172B3", "#937860"]
-U_FIXED = 0.0523  # 1 - uniform(PRNGKey(0)); see verify.py
 
 
 def load(run_dir):
-    return pickle.load(open(Path(run_dir) / "probe.pkl", "rb"))
+    f = Path(run_dir) / "probe.pkl"
+    d = pickle.load(open(f, "rb")) if f.exists() else dict(meta=json.loads((Path(run_dir) / "meta.json").read_text()), steps=[], episodes=[])
+    d["metrics"] = load_metrics(run_dir)
+    return d
+
+
+def load_metrics(run_dir):
+    f = Path(run_dir) / "metrics.jsonl"
+    if not f.exists():
+        return []
+    return [json.loads(l) for l in open(f)]
+
+
+def eval_curve(run_dir):
+    ev = [m for m in load_metrics(run_dir) if m["type"] == "eval"]
+    return np.array([m["episode"] for m in ev]), np.array([m["mean"] for m in ev])
 
 
 def episode_slices(d):
@@ -29,10 +43,16 @@ def episode_slices(d):
 
 
 def episode_returns(d):
+    eps = [m for m in d.get("metrics", []) if m["type"] == "episode"]
+    if eps:  # metrics.jsonl is exact also when several games run in parallel
+        return np.array([m["return"] for m in eps])
     return np.array([sum(d["steps"][j]["env_reward"] for j in range(a, b)) for a, b in episode_slices(d)])
 
 
 def action_freqs(d):
+    eps = [m for m in d.get("metrics", []) if m["type"] == "episode"]
+    if eps:
+        return np.array([np.array(m["action_counts"]) / max(1, m["length"]) for m in eps])
     A = len(d["steps"][0]["visits"])
     out = []
     for a, b in episode_slices(d):
@@ -62,16 +82,20 @@ def plot_run(run_dir):
     out.mkdir(exist_ok=True)
     S = d["steps"]
     A = len(S[0]["visits"])
-    title = f"{meta['env']} seed={meta['seed']} patches={meta['patches'] or 'none'}"
+    title = f"{meta['env']} seed={meta['seed']}" + (f" patches={meta['patches']}" if meta['patches'] else "")
 
     # 1. learning curve + 3. action distribution
     R = episode_returns(d)
     F = action_freqs(d)
     fig, ax = plt.subplots(2, 1, figsize=(9, 6), sharex=True)
     ax[0].plot(R, color="#999", lw=0.8, label="episode return")
-    ax[0].plot(np.arange(len(smooth(R))) + 9, smooth(R), color="k", lw=2, label="10-ep mean")
+    ax[0].plot(np.arange(len(smooth(R))) + 9, smooth(R), color="k", lw=2, label="10-ep mean (training, with exploration)")
+    ex, ey = eval_curve(run_dir)
+    if len(ex):
+        ax[0].plot(ex, ey, "o-", color="#8172B3", lw=2, ms=4, label="greedy evaluation")
     ax[0].axhline(meta["random_baseline"][0], color="#C44E52", ls="--", label="random policy")
-    ax[0].axhline(meta["optimal"], color="#55A868", ls="--", label="optimal")
+    if meta.get("optimal") is not None:
+        ax[0].axhline(meta["optimal"], color="#55A868", ls="--", label="optimal")
     ax[0].set_ylabel("return"); ax[0].legend(fontsize=8, loc="best"); ax[0].set_title(title)
     ax[1].stackplot(np.arange(len(F)), F.T, colors=ACOL[:A], labels=[f"a={a}" for a in range(A)])
     ax[1].set_ylabel("action freq"); ax[1].set_xlabel("episode"); ax[1].legend(fontsize=8, loc="upper right")
@@ -81,10 +105,10 @@ def plot_run(run_dir):
     rounds = d["rounds"]
     if rounds:
         fig, ax = plt.subplots(1, 2, figsize=(11, 3.6))
-        n = meta["config"]["batch_size"]
+        tr = [m for m in load_metrics(run_dir) if m["type"] == "train"]
         for k, c in zip(["loss/policy", "loss/value", "loss/reward"], ACOL):
-            ax[0].plot([r["metrics"][k] / n for r in rounds], label=k, color=c)
-        ax[0].set_yscale("log"); ax[0].set_xlabel("training round"); ax[0].set_title("mean loss per sample (repo definition)")
+            ax[0].plot([m[k] for m in tr], label=k, color=c, lw=0.7)
+        ax[0].set_yscale("log"); ax[0].set_xlabel("batched update"); ax[0].set_title("loss (batch mean of summed cross-entropies)")
         ax[0].legend(fontsize=8)
         for k, c in zip("rdp", ACOL):
             ax[1].plot([r["param_delta"][k] for r in rounds], label={"r": "representation", "d": "dynamics", "p": "prediction"}[k], color=c)
@@ -128,17 +152,19 @@ def plot_run(run_dir):
     plt.colorbar(sc, ax=ax[0], label="step")
     ax[1].plot(t, np.abs(pred_r_taken - true_r), lw=0.5, color=ACOL[0])
     ax[1].set_yscale("log"); ax[1].set_title("|r̂ - r| over time"); ax[1].set_xlabel("step")
-    ax[2].plot(t, [s["root_pred_value"] for s in S], lw=0.6, label="v̂(root) (prediction head)", color=ACOL[1])
-    ax[2].plot(t, [s["root_value"] for s in S], lw=0.6, label="search value Σπ·Q (= value target)", color=ACOL[3])
+    ax[2].plot(t, [s.get("root_pred_value", np.nan) for s in S], lw=0.6, label="v̂(root) (prediction head)", color=ACOL[1])
+    ax[2].plot(t, [s["root_value"] for s in S], lw=0.6, label="search value Σπ·Q (bootstrap for n-step targets)", color=ACOL[3])
     ax[2].plot(t, ret, lw=1.0, label="realised discounted return", color="k")
     ax[2].set_yscale("symlog"); ax[2].legend(fontsize=7); ax[2].set_xlabel("step")
     _save(fig, out / "5_reward_value_heads.png")
 
     # 6. hidden states: root (representation) vs after dynamics
     idx = [len(S) // 50, len(S) - 1]
-    fig, ax = plt.subplots(len(idx) * 2, S[0]["root_hidden"].shape[-1], figsize=(9, 2.3 * len(idx) * 2))
+    fig, ax = plt.subplots(len(idx) * 2, S[0]["root_hidden"].shape[-1], figsize=(9, 2.3 * len(idx) * 2), squeeze=False)
     for row, i in enumerate(idx):
-        for kind, arr in (("root (repr.)", S[i]["root_hidden"]), ("child a=0 (dyn.)", S[i]["child_hidden"][0])):
+        a_ch = next((a for a, h in enumerate(S[i]["child_hidden"]) if h is not None), None)
+        child = S[i]["child_hidden"][a_ch] if a_ch is not None else np.zeros_like(S[i]["root_hidden"])
+        for kind, arr in (("root (repr.)", S[i]["root_hidden"]), (f"child a={a_ch} (dyn.)", child)):
             r_ = row * 2 + (kind.startswith("child"))
             for c in range(arr.shape[-1]):
                 ax[r_, c].imshow(arr[..., c], vmin=0, vmax=1, cmap="magma")
@@ -147,36 +173,8 @@ def plot_run(run_dir):
                     ax[r_, c].set_ylabel(f"step {i}\n{kind}", fontsize=8)
                 hw = arr[..., c].max() - arr[..., c].min()
                 ax[r_, c].set_title(f"ch{c} range(H,W)={hw:.2f}", fontsize=7)
-    fig.suptitle("hidden states (6×6 per channel): repr. output normalised over (W,C), dynamics over (H,W)", fontsize=9)
+    fig.suptitle("hidden states (6×6 per channel): representation output vs after one dynamics step", fontsize=9)
     _save(fig, out / "6_hidden_states.png")
-
-    # 7. RNG signatures
-    rc = np.concatenate([s["random_child"] for s in S])
-    pi0 = np.array([s["policy"][0] for s in S])
-    act = np.array([s["action"] for s in S])
-    noise = np.array([s["noise"] for s in S if "noise" in s])
-    fig, ax = plt.subplots(1, 3, figsize=(13, 3.6))
-    ax[0].bar(range(A), np.bincount(rc, minlength=A), color=ACOL[:A]); ax[0].set_title("get_random_child index (all searches)")
-    ax[0].set_xlabel("child action")
-    for a in range(A):
-        ax[1].plot(noise[:, a], color=ACOL[a], lw=1, label=f"a={a}")
-    ax[1].set_title("Dirichlet noise added at root, per step"); ax[1].set_xlabel("step"); ax[1].legend(fontsize=8)
-    ax[2].scatter(pi0 + np.random.uniform(0, .01, len(pi0)), act + np.random.uniform(-.1, .1, len(act)), s=4, c=[ACOL[a] for a in act])
-    ax[2].axvline(U_FIXED, color="k", ls="--", lw=1, label=f"fixed u={U_FIXED}")
-    ax[2].set_xlabel("search policy π(a=0)"); ax[2].set_ylabel("action taken"); ax[2].legend(fontsize=8)
-    ax[2].set_ylim(-0.5, A - 0.5); ax[2].set_yticks(range(A)); ax[2].set_xlim(0, 1)
-    ax[2].set_title(f"action vs π(0): a=0 in {np.mean(act == 0):.0%} of steps; π(0)>u in {np.mean(pi0 > U_FIXED):.0%}")
-    _save(fig, out / "7_rng.png")
-
-    # 8. min/max Q leak
-    mn = np.array([s["minmax_before"][0] for s in S]); mx = np.array([s["minmax_before"][1] for s in S])
-    qspread = np.array([np.ptp(s["q_root"]) for s in S])
-    fig, ax = plt.subplots(figsize=(10, 3.4))
-    ax.plot(t, mn, label="min_q_value at tree start", color=ACOL[0]); ax.plot(t, mx, label="max_q_value at tree start", color=ACOL[3])
-    ax.plot(t, qspread, label="spread of this tree's Q(root,·)", color="k", lw=0.6)
-    ax.set_yscale("symlog"); ax.set_xlabel("step"); ax.legend(fontsize=8)
-    ax.set_title("Q normalisation bounds carried across trees/episodes")
-    _save(fig, out / "8_minmax.png")
 
     # 9. filmstrip of the last episode
     a_, b_ = episode_slices(d)[-1]
@@ -194,11 +192,11 @@ def plot_run(run_dir):
 
 def compare(out_png, groups):
     """groups: list of (label, glob) of run dirs."""
-    fig, ax = plt.subplots(1, 2, figsize=(12, 4))
+    fig, ax = plt.subplots(1, 3, figsize=(17, 4))
     table = {}
     meta = None
     for gi, (label, pattern) in enumerate(groups):
-        runs = sorted(glob.glob(pattern))
+        runs = sorted(r for r in glob.glob(pattern) if Path(r).is_dir())
         curves, freqs = [], []
         for r in runs:
             try:
@@ -217,22 +215,37 @@ def compare(out_png, groups):
         ax[0].fill_between(x, m - s, m + s, color=ACOL[gi % 6], alpha=0.2)
         a0 = np.array([f[:L, 0] for f in freqs])
         ax[1].plot(smooth(a0.mean(0)), color=ACOL[gi % 6], label=label)
+        evs = [eval_curve(r) for r in runs if (Path(r) / "metrics.jsonl").exists()]
+        if evs and all(len(e[0]) for e in evs):
+            n_ev = min(len(e[0]) for e in evs)
+            E = np.array([e[1][:n_ev] for e in evs])
+            ax[2].plot(evs[0][0][:n_ev], E.mean(0), "o-", ms=3, color=ACOL[gi % 6], label=f"{label} (n={len(evs)})")
+            ax[2].fill_between(evs[0][0][:n_ev], E.min(0), E.max(0), color=ACOL[gi % 6], alpha=0.2)
+            final_eval = [round(float(e[1][-1]), 3) for e in evs]
+        else:
+            final_eval = None
         last = np.array([c[:L][-30:].mean() for c in curves])
         first = np.array([c[:L][:30].mean() for c in curves])
         table[label] = dict(n=len(curves), first30=float(first.mean()), last30_mean=float(last.mean()),
                             last30_per_seed=[round(float(v), 2) for v in last],
-                            last30_action0=float(a0[:, -30:].mean()))
+                            last30_action0=float(a0[:, -30:].mean()), final_greedy_eval=final_eval)
     if meta:
         ax[0].axhline(meta["random_baseline"][0], color="#C44E52", ls="--", lw=1, label="random")
-        ax[0].axhline(meta["optimal"], color="#55A868", ls="--", lw=1, label="optimal")
+        if meta.get("optimal") is not None:
+            ax[0].axhline(meta["optimal"], color="#55A868", ls="--", lw=1, label="optimal")
         ax[0].set_title(f"{meta['env']}: episode return (10-ep mean, ±1 sd over seeds)")
     ax[0].set_xlabel("episode"); ax[0].legend(fontsize=8)
     ax[1].set_title("fraction of steps taking action 0"); ax[1].set_xlabel("episode"); ax[1].set_ylim(0, 1.02)
     ax[1].legend(fontsize=8)
+    if meta:
+        ax[2].axhline(meta["random_baseline"][0], color="#C44E52", ls="--", lw=1, label="random")
+        if meta.get("optimal") is not None:
+            ax[2].axhline(meta["optimal"], color="#55A868", ls="--", lw=1, label="optimal")
+    ax[2].set_title("greedy evaluation return (mean, min-max over seeds)"); ax[2].set_xlabel("episode"); ax[2].legend(fontsize=8)
     _save(fig, out_png)
     Path(out_png).with_suffix(".json").write_text(json.dumps(table, indent=1))
     for k, v in table.items():
-        print(f"{k:28s} n={v['n']}  first30={v['first30']:6.2f}  last30={v['last30_mean']:6.2f} {v['last30_per_seed']}  a0={v['last30_action0']:.2f}")
+        print(f"{k:28s} n={v['n']}  first30={v['first30']:6.2f}  last30={v['last30_mean']:6.2f} {v['last30_per_seed']}  a0={v['last30_action0']:.2f}  final greedy eval={v['final_greedy_eval']}")
 
 
 if __name__ == "__main__":

@@ -99,6 +99,13 @@ class _TinyWorld(SimWorld):
     def init_simulator(self, **kwargs):
         return _Sim(self.core_cls(), self.seed)
 
+    def clone(self, index):
+        """Independent copy with its own RNG stream (seed derived from the run seed and the copy index)."""
+        w = object.__new__(type(self))
+        w.seed = self.seed * 100_003 + index
+        SimWorld.__init__(w, self.full_action_space, self.grayscale)
+        return w
+
     def reset_simulator(self, **kwargs):
         # keep one simulator (and its RNG stream) for the whole run
         if not hasattr(self, "simulator") or self.simulator is None:
@@ -164,3 +171,19 @@ def optimal_return(env_cls):
     # Catch: every ball that lands within the episode is catchable except possibly the first
     # (paddle starts at col 3, ball needs <= 5 moves; always reachable). balls land every 5 steps.
     return float(core.length // (core.G - 1))
+
+
+def world_random_baseline(world, episodes=500, max_steps=10_000, seed=123):
+    """Random-policy return of any SimWorld (uniform over its action space), estimated by simulation."""
+    rng = np.random.default_rng(seed)
+    n = world.get_action_space_size()
+    tot = []
+    for _ in range(episodes):
+        world.generate_initial_state()
+        R, k = 0.0, 0
+        while not world.is_final() and k < max_steps:
+            _, r = world.step(int(rng.integers(n)))
+            R += r
+            k += 1
+        tot.append(R)
+    return float(np.mean(tot)), float(np.std(tot))

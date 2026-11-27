@@ -31,7 +31,9 @@ from diagnostics import envs, probes, patches, accelerate  # noqa: E402
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--env", required=True, choices=["RepeatBandit", "Catch"])
+    ap.add_argument("--env", required=True, choices=["RepeatBandit", "Catch", "MinAtarBreakout"])
+    ap.add_argument("--look-back", type=int, default=0)
+    ap.add_argument("--init-weights", default=None, help="continue from these weights (a weights directory of an earlier run)")
     ap.add_argument("--config", required=True)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--patch", nargs="*", default=[])
@@ -39,10 +41,12 @@ def main(argv=None):
     ap.add_argument("--eager", action="store_true", help="do not jit network forward passes")
     ap.add_argument("--tag", default="")
     ap.add_argument("--out", default="diagnostics/runs")
+    ap.add_argument("--nn", nargs="*", default=[], help="NNManagerConfig overrides, e.g. learning_rate=1e-3 bn_momentum=0.9")
     args = ap.parse_args(argv)
 
     np.random.seed(args.seed)  # EpisodeBuffer / Episode sampling use the global numpy RNG
-    world_cls = getattr(envs, args.env)
+    from src.simworld.simworld import SimWorld
+    world_cls = getattr(envs, args.env, None) or SimWorld.registry[args.env]
     world_cls.seed = args.seed
     cfg = TrainingConfig.from_yaml(args.config)
 
@@ -62,8 +66,16 @@ def main(argv=None):
     # == `main.py create`, then edit program.yaml (look_back, grayscale, seed)
     pc = ProgramConfig.default(simulator=args.env)
     pc.metadata.grayscale = True
-    pc.nnmanager.look_back = 0
+    pc.nnmanager.look_back = args.look_back
     pc.nnmanager.rng_seed = args.seed
+    if args.init_weights:
+        w = Path(args.init_weights).resolve()
+        pc.nnmanager.representation = str(w / "representation.params")
+        pc.nnmanager.dynamics = str(w / "dynamics.params")
+        pc.nnmanager.prediction = str(w / "prediction.params")
+    for kv in args.nn:
+        k, v = kv.split("=", 1)
+        setattr(pc.nnmanager, k, type(getattr(pc.nnmanager, k))(v))
     program_path = run_root / "program.yaml"
     dump_yaml_dict(program_path, pc.to_dict())
 
@@ -76,9 +88,18 @@ def main(argv=None):
         program.train(cfg)
     elapsed = time.time() - t0
 
+    import shutil
+    if (Path(run_dir) / "metrics.jsonl").exists():
+        shutil.copy(Path(run_dir) / "metrics.jsonl", run_root / "metrics.jsonl")
     meta = dict(env=args.env, seed=args.seed, patches=args.patch, eager=args.eager, config=cfg.to_dict(), seconds=elapsed,
-                run_dir=str(run_dir), random_baseline=envs.random_baseline(world_cls),
-                optimal=envs.optimal_return(world_cls))
+                init_weights=args.init_weights,
+                nn=pc.nnmanager.to_dict() if hasattr(pc.nnmanager, "to_dict") else pc.nnmanager.model_dump(),
+                run_dir=str(run_dir))
+    if hasattr(world_cls, "core_cls"):
+        meta.update(random_baseline=envs.random_baseline(world_cls), optimal=envs.optimal_return(world_cls))
+    else:
+        probe_world = world_cls.load(args.env, False, True).clone(999_999)
+        meta.update(random_baseline=envs.world_random_baseline(probe_world, max_steps=cfg.episode_steps), optimal=None)
     (run_root / "meta.json").write_text(json.dumps(meta, indent=2))
     if rec is not None:
         with open(run_root / "probe.pkl", "wb") as f:

@@ -75,7 +75,8 @@ def main(argv=None):
         pc.nnmanager.prediction = str(w / "prediction.params")
     for kv in args.nn:
         k, v = kv.split("=", 1)
-        setattr(pc.nnmanager, k, type(getattr(pc.nnmanager, k))(v))
+        import yaml
+        setattr(pc.nnmanager, k, yaml.safe_load(v))  # yaml typing: 1e-3 -> float, 200000 -> int, null -> None
     program_path = run_root / "program.yaml"
     dump_yaml_dict(program_path, pc.to_dict())
 

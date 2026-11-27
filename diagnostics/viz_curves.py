@@ -19,7 +19,11 @@ def load(run):
     f = Path(run) / "metrics.jsonl"
     if not f.exists():
         f = sorted(Path(run).glob("training_history/*/metrics.jsonl"))[-1]
-    return [json.loads(l) for l in open(f)], json.loads((Path(run) / "meta.json").read_text()) if (Path(run) / "meta.json").exists() else {}
+    L = [json.loads(l) for l in open(f)]
+    ev = Path(run) / "eval.jsonl"  # checkpoint evaluations from diagnostics/eval_watch.py
+    if ev.exists():
+        L = [m for m in L if m["type"] != "eval"] + [json.loads(l) for l in open(ev)]
+    return L, json.loads((Path(run) / "meta.json").read_text()) if (Path(run) / "meta.json").exists() else {}
 
 
 def binned(x, y, edges):
@@ -46,6 +50,7 @@ def main(out, groups):
             fr = np.array([m["frames"] for m in ep]); ret = np.array([m["return"] for m in ep]); ln = np.array([m["length"] for m in ep])
             R.append(binned(fr, ret, edges)); Ln.append(binned(fr, ln, edges))
             ev = [m for m in L if m["type"] == "eval"]
+            ev = sorted((m for m in ev if m.get("frames") is not None), key=lambda m: m["frames"])
             E.append((np.array([m["frames"] for m in ev]), np.array([m["mean"] for m in ev])))
             if meta.get("random_baseline"):
                 random_line = meta["random_baseline"][0]
@@ -56,6 +61,8 @@ def main(out, groups):
         ax[0, 1].fill_between(mids, np.nanmin(R, 0), np.nanmax(R, 0), color=c, alpha=0.15)
         ax[1, 0].plot(mids, np.nanmean(Ln, 0), color=c, lw=2, label=label)
         n_ev = min(len(e[0]) for e in E)
+        if n_ev == 0:
+            continue
         EF, EM = E[0][0][:n_ev], np.array([e[1][:n_ev] for e in E])
         ax[0, 0].plot(EF, EM.mean(0), "o-", color=c, lw=2, label=f"{label} (n={len(data)})")
         ax[0, 0].fill_between(EF, EM.min(0), EM.max(0), color=c, alpha=0.15)

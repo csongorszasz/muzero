@@ -10,6 +10,7 @@ from ..io import dump_yaml_dict, load_yaml_dict
 
 
 class TrainingConfig(StrictConfigModel):
+    seed: int = 0
     episodes: int = 1
     episode_steps: int = 10
     training_interval: int = 1

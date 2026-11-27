@@ -21,14 +21,9 @@ class RlManager:
         self.simworld = simworld
         self.asm = asm
 
-        self.rngkey = jax.random.PRNGKey(0)
-
     def train(self, config: TrainingConfig, run_dir: Path, weights_old_dir_name: str, weights_new_dir_name: str):
         """Runs the episode loop in training mode."""
-        self.asm.training_start(run_dir, weights_old_dir_name)
-
-        self.simworld.train_mode()
-
+        seed=config.seed
         n_episodes=config.episodes
         n_steps=config.episode_steps
         training_interval=config.training_interval
@@ -39,7 +34,15 @@ class RlManager:
         discount=config.discount
         minibatch_size=config.batch_size
 
-        mcts = Mcts(self.asm.action_space_size, self.rngkey)
+        rngkey = jax.random.key(seed)
+
+        # TODO: PASS RNGKEY
+        self.asm.training_start(run_dir, weights_old_dir_name)
+
+        # TODO: PASS RNGKEY
+        self.simworld.train_mode()
+
+        mcts = Mcts(self.asm.action_space_size)
         eb = EpisodeBuffer()
         state_history = [None] * (self.asm.look_back+1) # None = blank state
         action_history = [None] * (self.asm.look_back+1) # None = no-op
@@ -52,6 +55,8 @@ class RlManager:
 
         try:
 
+            episode_keys = jax.random.split(rngkey, n_episodes)
+
             for episode_nr in range(n_episodes):
                 print(f"Data generation | Episode [{episode_nr+1}/{n_episodes}]")
                 self.simworld.generate_initial_state()
@@ -63,6 +68,7 @@ class RlManager:
                 step_count = n_steps
                 start_time = time.time()
 
+                step_keys = jax.random.split(episode_keys[episode_nr], n_steps)
                 for k in range(n_steps):
                     print(f"Step [{k+1}/{n_steps}]")
                     if self.simworld.is_final():
@@ -72,6 +78,7 @@ class RlManager:
                     
                     abs_state = self.asm.do_representation(state_history, action_history=action_history)
                     mcts.init_root(abs_state)
+                    action_key, *tree_search_keys = jax.random.split(step_keys[k], n_tree_searches+1)
                     for m in range(n_tree_searches):
                         # print(f"MCTS sim[{m}]")
                         if m == 1:
@@ -80,14 +87,18 @@ class RlManager:
                         # print(f"tree size before expansion: {mcts.size}")
                         mcts.expand(leaf, self.asm.do_dynamics, self.asm.do_prediction)
                         # print(f"tree size after expansion: {mcts.size}")
-                        random_child = mcts.get_random_child(leaf)
-                        rewards = mcts.rollout(random_child, max_search_depth - depth, self.asm.do_dynamics, self.asm.do_prediction)
+                        
+                        rollout_key, random_child_key = jax.random.split(tree_search_keys[m])
+
+                        random_child = mcts.get_random_child(leaf, random_child_key)
+                        rewards = mcts.rollout(random_child, max_search_depth - depth, self.asm.do_dynamics, self.asm.do_prediction, rollout_key)
+
                         mcts.backprop(random_child, mcts.root, rewards, discount)
                         mcts_depths.append(depth)
                         # print(" depth:", depth)
                     
                     policy, root_value = mcts.predict()
-                    action = jax.random.choice(self.rngkey, self.asm.action_space_size, p=policy).item()
+                    action = jax.random.choice(action_key, self.asm.action_space_size, p=policy).item()
                     action_counts[action] += 1
                     cur_state = self.simworld.cur_state
                     next_state, reward = self.simworld.step(action)

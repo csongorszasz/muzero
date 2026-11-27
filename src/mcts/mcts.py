@@ -10,12 +10,10 @@ class Mcts:
     Acts as a standard MCTS, only in abstract state space.
     """
 
-    def __init__(self, action_space_size: int, rngkey: jax.random.PRNGKey):
+    def __init__(self, action_space_size: int):
         self.root = None
         self.size = 0
         self.action_space_size = action_space_size
-
-        self.rngkey = rngkey
 
         ### edge statistics (key: (state, action))
         self.visit_count = dict()
@@ -107,18 +105,19 @@ class Mcts:
             reward = reward.squeeze()
             self.add_leaf(new_state, leaf, action, reward, policy_prior)
 
-    def get_random_child(self, node):
-        action = jax.random.choice(self.rngkey, self.action_space_size).item()
+    def get_random_child(self, node, rngkey):
+        action = jax.random.choice(rngkey, self.action_space_size).item()
         return self.state_transition[(node.id, action)]
 
-    def rollout(self, node, depth, dynamics_func, prediction_func):
+    def rollout(self, node, depth, dynamics_func, prediction_func, rngkey):
         """Performs rollout of a given depth, and returns a list of rewards along the trajectory."""
         state = node.value
         rewards = deque()
-        for _ in range(depth):
+        keys = jax.random.split(rngkey, depth)
+        for d in range(depth):
             policy, _ = prediction_func(state)
             policy = policy.squeeze()
-            action = jax.random.choice(self.rngkey, self.action_space_size, p=policy).item()
+            action = jax.random.choice(keys[d], self.action_space_size, p=policy).item()
             state, reward = dynamics_func(state, action)
             state = state.squeeze(axis=0)
             reward = reward.squeeze()
@@ -181,8 +180,8 @@ class Mcts:
             # "reward": self.reward
         }
 
-    def add_root_dirichlet_noise(self, alpha: float, epsilon: float):
-        noise = jax.random.dirichlet(self.rngkey, alpha=jnp.array([alpha] * self.action_space_size))
+    def add_root_dirichlet_noise(self, alpha: float, epsilon: float, rngkey):
+        noise = jax.random.dirichlet(rngkey, alpha=jnp.array([alpha] * self.action_space_size))
         for a in range(self.action_space_size):
             edge = (self.root.id, a)
             self.proba[edge] = (1 - epsilon) * self.proba[edge] + epsilon * noise[a]

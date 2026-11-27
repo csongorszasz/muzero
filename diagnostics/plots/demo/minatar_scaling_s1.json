@@ -1,0 +1,304 @@
+{
+ "env": "MinAtarBreakout",
+ "random_baseline": [
+  0.316,
+  0.5514925203481912
+ ],
+ "optimal": null,
+ "sims": [
+  0,
+  1,
+  2,
+  4,
+  8,
+  16,
+  32
+ ],
+ "episodes": 10,
+ "results": {
+  "early": {
+   "0": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "early (update 5000)",
+     "mean": 0.7,
+     "returns": [
+      1.0,
+      1.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "1": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "early (update 5000)",
+     "mean": 0.7,
+     "returns": [
+      1.0,
+      1.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "2": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "early (update 5000)",
+     "mean": 0.7,
+     "returns": [
+      1.0,
+      1.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "4": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "early (update 5000)",
+     "mean": 7.0,
+     "returns": [
+      4.0,
+      4.0,
+      6.0,
+      4.0,
+      4.0,
+      4.0,
+      5.0,
+      4.0,
+      26.0,
+      9.0
+     ]
+    }
+   ],
+   "8": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "early (update 5000)",
+     "mean": 7.3,
+     "returns": [
+      4.0,
+      4.0,
+      6.0,
+      4.0,
+      4.0,
+      4.0,
+      5.0,
+      4.0,
+      29.0,
+      9.0
+     ]
+    }
+   ],
+   "16": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "early (update 5000)",
+     "mean": 4.1,
+     "returns": [
+      4.0,
+      4.0,
+      5.0,
+      4.0,
+      4.0,
+      4.0,
+      5.0,
+      4.0,
+      3.0,
+      4.0
+     ]
+    }
+   ],
+   "32": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "early (update 5000)",
+     "mean": 5.3,
+     "returns": [
+      12.0,
+      4.0,
+      6.0,
+      4.0,
+      6.0,
+      4.0,
+      6.0,
+      4.0,
+      3.0,
+      4.0
+     ]
+    }
+   ]
+  },
+  "final": {
+   "0": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "final",
+     "mean": 9.5,
+     "returns": [
+      10.0,
+      6.0,
+      14.0,
+      4.0,
+      6.0,
+      10.0,
+      7.0,
+      13.0,
+      12.0,
+      13.0
+     ]
+    }
+   ],
+   "1": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "final",
+     "mean": 0.7,
+     "returns": [
+      1.0,
+      1.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "2": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "final",
+     "mean": 0.7,
+     "returns": [
+      1.0,
+      1.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "4": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "final",
+     "mean": 12.0,
+     "returns": [
+      9.0,
+      12.0,
+      13.0,
+      4.0,
+      6.0,
+      19.0,
+      7.0,
+      15.0,
+      12.0,
+      23.0
+     ]
+    }
+   ],
+   "8": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "final",
+     "mean": 11.1,
+     "returns": [
+      7.0,
+      12.0,
+      13.0,
+      8.0,
+      12.0,
+      12.0,
+      7.0,
+      12.0,
+      11.0,
+      17.0
+     ]
+    }
+   ],
+   "16": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "final",
+     "mean": 11.3,
+     "returns": [
+      10.0,
+      10.0,
+      20.0,
+      10.0,
+      15.0,
+      10.0,
+      7.0,
+      10.0,
+      11.0,
+      10.0
+     ]
+    }
+   ],
+   "32": [
+    {
+     "run": "diagnostics/runs/phaseD/D1-minatar-s1-20261127181913",
+     "seed": 1,
+     "checkpoint": "final",
+     "mean": 12.6,
+     "returns": [
+      10.0,
+      10.0,
+      21.0,
+      10.0,
+      10.0,
+      10.0,
+      23.0,
+      10.0,
+      12.0,
+      10.0
+     ]
+    }
+   ]
+  }
+ }
+}

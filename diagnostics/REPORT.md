@@ -2,6 +2,8 @@
 
 Date: 2026-11-26. Repo state: `3832c17` (main). **`src/` and `main.py` were not modified.** Every result comes from running the repo's own code.
 
+> **Follow-up (2026-11-27):** the root causes below have since been fixed in `src/`. [REPORT2.md](REPORT2.md) covers what happened next: optimal policies on the bandit and Catch, MinAtar Breakout, the search-scaling and learned-model demonstrations, and two further defects (NaN gradients under jit; Catch's 2-channel representation). The unit checks in `verify.py` described below have been replaced by regression tests of the fixed behaviour.
+
 ## TL;DR
 
 On the unmodified code the agent **never chooses its own actions**. At 100% of steps in both test environments it takes action 0. That is worse than random on RepeatBandit (0.0 vs 3.9) and equal to random on Catch, where always moving left happens to score like random play.

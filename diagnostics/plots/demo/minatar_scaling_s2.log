@@ -1,0 +1,57 @@
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/prediction.params
+D1-minatar-s2-20261127181913     early (update 5000)    sims=  0: mean return   0.700  (1s)
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/prediction.params
+D1-minatar-s2-20261127181913     early (update 5000)    sims=  1: mean return   0.700  (1s)
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/prediction.params
+D1-minatar-s2-20261127181913     early (update 5000)    sims=  2: mean return   0.700  (0s)
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/prediction.params
+D1-minatar-s2-20261127181913     early (update 5000)    sims=  4: mean return   5.600  (5s)
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/prediction.params
+D1-minatar-s2-20261127181913     early (update 5000)    sims=  8: mean return   5.500  (5s)
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/prediction.params
+D1-minatar-s2-20261127181913     early (update 5000)    sims= 16: mean return   4.900  (8s)
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/checkpoints/5000/prediction.params
+D1-minatar-s2-20261127181913     early (update 5000)    sims= 32: mean return   6.800  (17s)
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/prediction.params
+D1-minatar-s2-20261127181913     final                  sims=  0: mean return   9.700  (1s)
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/prediction.params
+D1-minatar-s2-20261127181913     final                  sims=  1: mean return   0.700  (0s)
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/prediction.params
+D1-minatar-s2-20261127181913     final                  sims=  2: mean return   0.700  (0s)
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/prediction.params
+D1-minatar-s2-20261127181913     final                  sims=  4: mean return  16.000  (8s)
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/prediction.params
+D1-minatar-s2-20261127181913     final                  sims=  8: mean return  19.800  (15s)
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/prediction.params
+D1-minatar-s2-20261127181913     final                  sims= 16: mean return  22.800  (120s)
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/representation.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/dynamics.params
+Loaded parameters from diagnostics/runs/phaseD/D1-minatar-s2-20261127181913/training_history/0/weights/prediction.params
+D1-minatar-s2-20261127181913     final                  sims= 32: mean return  28.900  (80s)
+wrote diagnostics/plots/demo/minatar_scaling_s2.png

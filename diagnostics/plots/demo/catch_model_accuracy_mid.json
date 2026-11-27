@@ -1,0 +1,102 @@
+{
+ "env": "Catch",
+ "run": "diagnostics/runs/phaseB/B4-catch-lb7-s2-20261127185451",
+ "episodes": 20,
+ "sims": 16,
+ "eval_mean_return": 2.6,
+ "roll_ahead": 5,
+ "rows": [
+  {
+   "k": 1,
+   "n": 400,
+   "mae": 0.07172198563344864,
+   "mae_constant": 0.2870999999999999,
+   "precision": 1.0,
+   "recall": 0.8125,
+   "sign_accuracy_on_events": 0.775
+  },
+  {
+   "k": 2,
+   "n": 380,
+   "mae": 0.11160932670069375,
+   "mae_constant": 0.2953684210526315,
+   "precision": 1.0,
+   "recall": 0.55,
+   "sign_accuracy_on_events": 0.5375
+  },
+  {
+   "k": 3,
+   "n": 360,
+   "mae": 0.13663477778965089,
+   "mae_constant": 0.3045555555555555,
+   "precision": 1.0,
+   "recall": 0.6,
+   "sign_accuracy_on_events": 0.5375
+  },
+  {
+   "k": 4,
+   "n": 340,
+   "mae": 0.1680351005970699,
+   "mae_constant": 0.3148235294117646,
+   "precision": 1.0,
+   "recall": 0.65,
+   "sign_accuracy_on_events": 0.5
+  },
+  {
+   "k": 5,
+   "n": 320,
+   "mae": 0.2105584486603675,
+   "mae_constant": 0.32637499999999997,
+   "precision": 0.9830508474576272,
+   "recall": 0.725,
+   "sign_accuracy_on_events": 0.45
+  },
+  {
+   "k": 6,
+   "n": 300,
+   "mae": 0.25274138702004467,
+   "mae_constant": 0.29013333333333324,
+   "precision": 1.0,
+   "recall": 0.45,
+   "sign_accuracy_on_events": 0.1
+  },
+  {
+   "k": 7,
+   "n": 280,
+   "mae": 0.25370914557479407,
+   "mae_constant": 0.3015714285714285,
+   "precision": 1.0,
+   "recall": 0.38333333333333336,
+   "sign_accuracy_on_events": 0.1
+  },
+  {
+   "k": 8,
+   "n": 260,
+   "mae": 0.28018157299369567,
+   "mae_constant": 0.31476923076923075,
+   "precision": 0.9130434782608695,
+   "recall": 0.35,
+   "sign_accuracy_on_events": 0.06666666666666667
+  },
+  {
+   "k": 9,
+   "n": 240,
+   "mae": 0.32084369782245026,
+   "mae_constant": 0.3301666666666666,
+   "precision": 1.0,
+   "recall": 0.45,
+   "sign_accuracy_on_events": 0.08333333333333333
+  },
+  {
+   "k": 10,
+   "n": 220,
+   "mae": 0.3455040496359619,
+   "mae_constant": 0.3483636363636364,
+   "precision": 0.9230769230769231,
+   "recall": 0.4,
+   "sign_accuracy_on_events": 0.08333333333333333
+  }
+ ],
+ "value_mae": 1.6694491553139597,
+ "value_corr": 0.0094162835345387
+}

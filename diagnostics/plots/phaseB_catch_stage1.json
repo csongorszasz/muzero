@@ -1,0 +1,30 @@
+{
+ "Catch look_back 0 (wave 2)": {
+  "n": 3,
+  "final_eval_per_seed": [
+   -2.7,
+   -2.3,
+   -2.6
+  ],
+  "final_eval_mean": -2.533333333333333,
+  "frames": 8000,
+  "best_eval_per_seed": [
+   -2.5,
+   -2.1,
+   -1.2
+  ]
+ },
+ "Catch look_back 7 (GPU, 1200 eps)": {
+  "n": 2,
+  "final_eval_per_seed": [
+   1.4,
+   2.7
+  ],
+  "final_eval_mean": 2.05,
+  "frames": 24000,
+  "best_eval_per_seed": [
+   1.4,
+   2.7
+  ]
+ }
+}

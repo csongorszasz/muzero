@@ -1,0 +1,16 @@
+# MinAtar Breakout, 32 simulations per move (3 seeds): otherwise as minatar_long.yaml
+episodes: 100000000
+max_frames: 1200000
+episode_steps: 5000
+roll_ahead: 6          # 5 unroll steps (MuZero K=5)
+mcts_searches: 32
+max_search_depth: 0    # no rollouts (pure MuZero)
+discount: 0.99
+td_steps: 10
+batch_size: 128
+n_envs: 64
+train_every_steps: 1   # one training round per batched step of 64 games ...
+updates_per_round: 8   # ... with 8 updates = 1 update per 8 environment steps
+replay_capacity_steps: 200000
+temperature_schedule: [[0.5, 1.0], [0.75, 0.5], [1.0, 0.25]]
+checkpoint_every_updates: 10000

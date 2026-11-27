@@ -72,8 +72,11 @@ class Representation(FlaxNN):
         return x
 
     def postprocess(self, y):
-        """Scales to values to [0,1]."""
-        min_ = jnp.min(y, axis=(1,2), keepdims=True)
-        maxs_ = jnp.max(y, axis=(1,2), keepdims=True)
+        """Scales values to [0,1] per channel, over the spatial axes (H,W).
+
+        Works for both (H,W,C) and (B,H,W,C) inputs, matching Dynamics.postprocess.
+        """
+        min_ = jnp.min(y, axis=(-3,-2), keepdims=True)
+        maxs_ = jnp.max(y, axis=(-3,-2), keepdims=True)
         y = (y - min_) / (maxs_ - min_ + 1e-8)
         return y

@@ -10,6 +10,7 @@ from .config import TrainingConfig
 from tensorboardX import SummaryWriter
 import os
 from pathlib import Path
+from collections import deque
 
 class RlManager:
     """Reinforcement Learning Manager.
@@ -78,22 +79,22 @@ class RlManager:
                     
                     abs_state = self.asm.do_representation(state_history, action_history=action_history)
                     mcts.init_root(abs_state)
-                    action_key, *tree_search_keys = jax.random.split(step_keys[k], n_tree_searches+1)
+                    mcts.expand(mcts.root, self.asm.do_dynamics, self.asm.do_prediction)
+                    action_key, noise_key, *tree_search_keys = jax.random.split(step_keys[k], n_tree_searches+2)
+                    mcts.add_root_dirichlet_noise(alpha=0.3, epsilon=0.25, rngkey=noise_key)
+
                     for m in range(n_tree_searches):
                         # print(f"MCTS sim[{m}]")
-                        if m == 1:
-                            noise_key, tree_search_keys[m] = jax.random.split(tree_search_keys[m])
-                            mcts.add_root_dirichlet_noise(alpha=0.3, epsilon=0.25, rngkey=noise_key)
                         leaf, depth = mcts.search_leaf()
                         # print(f"tree size before expansion: {mcts.size}")
-                        mcts.expand(leaf, self.asm.do_dynamics, self.asm.do_prediction)
+                        value = mcts.expand(leaf, self.asm.do_dynamics, self.asm.do_prediction)
                         # print(f"tree size after expansion: {mcts.size}")
-                    
-                        rollout_key, random_child_key = jax.random.split(tree_search_keys[m])
-                        random_child = mcts.get_random_child(leaf, random_child_key)
-                        rewards = mcts.rollout(random_child, max_search_depth - depth, self.asm.do_dynamics, self.asm.do_prediction, rollout_key)
-
-                        mcts.backprop(random_child, rewards, discount)
+                        rollout_depth = max_search_depth - depth
+                        if rollout_depth > 0:
+                            rewards = mcts.rollout(leaf, max_search_depth - depth, self.asm.do_dynamics, self.asm.do_prediction, tree_search_keys[m])
+                        else:
+                            rewards = deque([value])
+                        mcts.backprop(leaf, rewards, discount)
                         mcts_depths.append(depth)
                         # print(" depth:", depth)
                     

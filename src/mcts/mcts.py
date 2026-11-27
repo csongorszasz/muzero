@@ -85,12 +85,13 @@ class Mcts:
     def _tree_policy(self, state: Node):
         max_action_val = -jnp.inf
         next_action = -1
+        sum_all_visit_counts = sum(self.visit_count[(state.id, b)] for b in range(self.action_space_size))
         for a in range(self.action_space_size):
             cur_edge = (state.id, a)
-            sum_all_visit_counts = sum([self.visit_count[(state.id, b)] for b in range(self.action_space_size)])
-            action_val = (self.normalize_q_value(self.q_value[cur_edge])
-                            + self.proba[cur_edge] * jnp.sqrt(sum_all_visit_counts) / (1 + self.visit_count[cur_edge]) 
-                            * (self.c1 + jnp.log((sum_all_visit_counts + self.c2 + 1) / self.c2)))
+            value_term = self.normalize_q_value(self.q_value[cur_edge]) if self.visit_count[cur_edge] > 0 else 0.0
+            action_val = (value_term
+                          + self.proba[cur_edge] * jnp.sqrt(sum_all_visit_counts) / (1 + self.visit_count[cur_edge]) 
+                          * (self.c1 + jnp.log((sum_all_visit_counts + self.c2 + 1) / self.c2)))
             # print(f"action {a}: q={self.q_value[cur_edge]:.4f}, p={self.proba[cur_edge]:.4f}, n={self.visit_count[cur_edge]}, val={action_val:.4f}")
             if action_val > max_action_val:
                 max_action_val = action_val
@@ -99,17 +100,14 @@ class Mcts:
     
     def expand(self, leaf, dynamics_func, prediction_func):
         """Expands leaf with a new child for every possible action."""
-        policy_prior, _ = prediction_func(leaf.value)
+        policy_prior, value = prediction_func(leaf.value)
         policy_prior = policy_prior.squeeze()
         for action in range(self.action_space_size):
             new_state, reward = dynamics_func(leaf.value, action)
             new_state = new_state.squeeze(axis=0)
             reward = reward.squeeze()
             self.add_leaf(new_state, leaf, action, reward, policy_prior)
-
-    def get_random_child(self, node, rngkey):
-        action = jax.random.choice(rngkey, self.action_space_size).item()
-        return self.state_transition[(node.id, action)]
+        return value.squeeze()
 
     def rollout(self, node, depth, dynamics_func, prediction_func, rngkey):
         """Performs rollout of a given depth, and returns a list of rewards along the trajectory."""

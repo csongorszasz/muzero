@@ -46,6 +46,8 @@ class Mcts:
         self.size = 0
         self.visit_count.clear()
         self.q_value.clear()
+        self.min_q_value = jnp.inf
+        self.max_q_value = -jnp.inf
         self.proba.clear()
         self.reward.clear()
         self.state_transition.clear()

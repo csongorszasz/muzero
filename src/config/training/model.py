@@ -19,6 +19,7 @@ class TrainingConfig(StrictConfigModel):
     mcts_searches: int = 10
     max_search_depth: int = 10
     discount: float = 0.997
+    td_steps: int = 10  # n of the n-step value target: sum of n discounted rewards + discounted bootstrap value
     batch_size: int = 1
 
     @classmethod

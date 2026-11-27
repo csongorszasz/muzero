@@ -33,6 +33,7 @@ class RlManager:
         n_tree_searches=config.mcts_searches
         max_search_depth=config.max_search_depth
         discount=config.discount
+        td_steps=config.td_steps
         minibatch_size=config.batch_size
 
         rngkey = jax.random.key(seed)
@@ -133,7 +134,7 @@ class RlManager:
                 eb.append(epidata)
 
                 if (episode_nr + 1) % training_interval == 0:
-                    metrics = self.train_step(eb, roll_ahead, minibatch_size, prioritized_sampling)
+                    metrics = self.train_step(eb, roll_ahead, td_steps, discount, minibatch_size, prioritized_sampling)
                     if metrics:
                         for k, v in metrics.items():
                             writer.add_scalar(k, v, total_frames)
@@ -147,13 +148,13 @@ class RlManager:
 
         return total_frames, mean_reward
 
-    def train_step(self, eb: EpisodeBuffer, roll_ahead: int, minibatch_size: int, prioritized_sampling: bool):
+    def train_step(self, eb: EpisodeBuffer, roll_ahead: int, td_steps: int, discount: float, minibatch_size: int, prioritized_sampling: bool):
         agg_metrics = {}
         print("Training")
         for m in range(minibatch_size):
             print(f"Minibatch sample [{m+1}/{minibatch_size}]")
             episode = eb.sample_episode()
-            state_hist, action_hist, future_actions, target_policies, target_values, target_rewards = episode.sample_training_data(self.asm.look_back, roll_ahead, prioritized=prioritized_sampling)
+            state_hist, action_hist, future_actions, target_policies, target_values, target_rewards = episode.sample_training_data(self.asm.look_back, roll_ahead, td_steps, discount, prioritized=prioritized_sampling)
             metrics = self.asm.train_step(state_hist, action_hist, future_actions, target_policies, target_values, target_rewards, roll_ahead, prioritized_sampling)
             
             for k, v in metrics.items():

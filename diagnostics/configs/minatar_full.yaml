@@ -1,0 +1,17 @@
+episodes: 10000000
+max_frames: 400000
+episode_steps: 5000
+roll_ahead: 6          # 5 unroll steps (MuZero K=5)
+mcts_searches: 16
+max_search_depth: 0    # no rollouts (pure MuZero)
+discount: 0.99
+td_steps: 10
+batch_size: 128
+n_envs: 16
+train_every_steps: 8
+updates_per_round: 1
+replay_capacity_steps: 200000
+temperature_schedule: [[0.5, 1.0], [0.75, 0.5], [1.0, 0.25]]
+eval_every_frames: 50000
+eval_episodes: 10
+checkpoint_every_updates: 5000

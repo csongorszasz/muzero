@@ -1,0 +1,14 @@
+episodes: 400
+episode_steps: 20
+roll_ahead: 5
+mcts_searches: 16
+max_search_depth: 0 # no rollouts (pure MuZero)
+discount: 0.97
+td_steps: 10
+batch_size: 64
+n_envs: 8
+train_every_steps: 20
+updates_per_round: 4
+temperature_schedule: [[0.5, 1.0], [0.75, 0.5], [1.0, 0.25]]
+eval_interval: 40
+eval_episodes: 20

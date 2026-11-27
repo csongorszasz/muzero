@@ -91,7 +91,7 @@ class RlManager:
                         # print(f"tree size after expansion: {mcts.size}")
                         rollout_depth = max_search_depth - depth
                         if rollout_depth > 0:
-                            rewards = mcts.rollout(leaf, max_search_depth - depth, self.asm.do_dynamics, self.asm.do_prediction, tree_search_keys[m])
+                            rewards = mcts.rollout(leaf, rollout_depth, self.asm.do_dynamics, self.asm.do_prediction, tree_search_keys[m])
                         else:
                             rewards = deque([value])
                         mcts.backprop(leaf, rewards, discount)

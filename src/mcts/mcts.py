@@ -99,7 +99,7 @@ class Mcts:
         return next_action
     
     def expand(self, leaf, dynamics_func, prediction_func):
-        """Expands leaf with a new child for every possible action."""
+        """Expands leaf with a new child for every possible action. Returns the value of the leaf node, which is used for backpropagation."""
         policy_prior, value = prediction_func(leaf.value)
         policy_prior = policy_prior.squeeze()
         for action in range(self.action_space_size):

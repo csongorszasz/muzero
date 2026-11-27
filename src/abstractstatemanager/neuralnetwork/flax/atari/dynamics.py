@@ -19,7 +19,8 @@ class Dynamics(FlaxNN):
 
         self.conv2 = nnx.Conv(self.n_input_state_planes, 1, (1,1), 1, padding="SAME", rngs=rngs)
         self.bn2 = nnx.BatchNorm(1, rngs=rngs)
-        self.fc1 = nnx.Linear(36, 601, rngs=rngs)
+        # zero-init: uniform softmax -> untrained reward prediction is exactly 0
+        self.fc1 = nnx.Linear(36, 601, kernel_init=nnx.initializers.zeros_init(), bias_init=nnx.initializers.zeros_init(), rngs=rngs)
         
     def __call__(self, x):
         """

@@ -17,7 +17,8 @@ class Prediction(FlaxNN):
 
         self.conv2 = nnx.Conv(self.n_input_planes, 1, (1,1), 1, padding="SAME", rngs=rngs)
         self.bn2 = nnx.BatchNorm(1, rngs=rngs)
-        self.fc2 = nnx.Linear(36, 601, rngs=rngs)
+        # zero-init: uniform softmax -> untrained value prediction is exactly 0
+        self.fc2 = nnx.Linear(36, 601, kernel_init=nnx.initializers.zeros_init(), bias_init=nnx.initializers.zeros_init(), rngs=rngs)
 
     def __call__(self, x):
         """Returns policy logits and the value of the abstract state.

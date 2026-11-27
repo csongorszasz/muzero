@@ -82,14 +82,14 @@ class RlManager:
                     for m in range(n_tree_searches):
                         # print(f"MCTS sim[{m}]")
                         if m == 1:
-                            mcts.add_root_dirichlet_noise(alpha=0.3, epsilon=0.25)
+                            noise_key, tree_search_keys[m] = jax.random.split(tree_search_keys[m])
+                            mcts.add_root_dirichlet_noise(alpha=0.3, epsilon=0.25, rngkey=noise_key)
                         leaf, depth = mcts.search_leaf()
                         # print(f"tree size before expansion: {mcts.size}")
                         mcts.expand(leaf, self.asm.do_dynamics, self.asm.do_prediction)
                         # print(f"tree size after expansion: {mcts.size}")
-                        
+                    
                         rollout_key, random_child_key = jax.random.split(tree_search_keys[m])
-
                         random_child = mcts.get_random_child(leaf, random_child_key)
                         rewards = mcts.rollout(random_child, max_search_depth - depth, self.asm.do_dynamics, self.asm.do_prediction, rollout_key)
 

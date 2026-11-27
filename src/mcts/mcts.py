@@ -113,11 +113,11 @@ class Mcts:
         """Performs rollout of a given depth, and returns a list of rewards along the trajectory."""
         state = node.value
         rewards = deque()
-        keys = jax.random.split(rngkey, depth)
         for d in range(depth):
             policy, _ = prediction_func(state)
             policy = policy.squeeze()
-            action = jax.random.choice(keys[d], self.action_space_size, p=policy).item()
+            key = jax.random.fold_in(rngkey, d)
+            action = jax.random.choice(key, self.action_space_size, p=policy).item()
             state, reward = dynamics_func(state, action)
             state = state.squeeze(axis=0)
             reward = reward.squeeze()

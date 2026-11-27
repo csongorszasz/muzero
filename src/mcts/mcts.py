@@ -174,8 +174,7 @@ class Mcts:
         policy = [self.visit_count[(self.root.id, a)] for a in range(self.action_space_size)]
         sum_ = sum(policy)
         policy = [p / sum_ for p in policy]
-        policy = jnp.array(policy)
-        return policy
+        return np.asarray(policy, dtype=np.float32)  # host array (a jax array here costs a device round trip per element read)
     
     def get_root_value(self, target_policy):
         value = 0.0

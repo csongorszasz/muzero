@@ -127,23 +127,22 @@ class Mcts:
         rewards.append(value)
         return rewards
 
-    def backprop(self, node, goal_node, rewards: deque, discount: float):
+    def backprop(self, node, rewards: deque, discount: float):
         """Backpropagate final-state evaluations back to the tree root."""
-        if node.id == goal_node.id:
+        if node.parent is None:
             return
+        edge = self.get_edge(node, node.parent)
+        rewards.appendleft(self.reward[edge])
         G = 0.0
         factor = 1
         for i in range(len(rewards)-1):
             G += factor * rewards[i]
             factor *= discount
         G += factor * rewards[-1]
-        edge = self.get_edge(node, node.parent)
         self.q_value[edge] = (self.visit_count[edge] * self.q_value[edge] + G) / (self.visit_count[edge] + 1)
         self.update_min_max_q_value(self.q_value[edge])
         self.visit_count[edge] += 1
-        if node.id != goal_node.id:
-            rewards.appendleft(self.reward[edge])
-            self.backprop(node.parent, goal_node, rewards, discount)
+        self.backprop(node.parent, rewards, discount)
 
     def get_edge(self, node, parent):
         for a in range(self.action_space_size):

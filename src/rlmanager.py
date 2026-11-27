@@ -93,7 +93,7 @@ class RlManager:
                         random_child = mcts.get_random_child(leaf, random_child_key)
                         rewards = mcts.rollout(random_child, max_search_depth - depth, self.asm.do_dynamics, self.asm.do_prediction, rollout_key)
 
-                        mcts.backprop(random_child, mcts.root, rewards, discount)
+                        mcts.backprop(random_child, rewards, discount)
                         mcts_depths.append(depth)
                         # print(" depth:", depth)
                     

@@ -118,7 +118,10 @@ class NeuralNetworkManager:
             if isinstance(module, nnx.BatchNorm):
                 module.momentum = config.bn_momentum
         container.eval()  # acting/search use BatchNorm running averages; train_step switches to train mode
-        optimizer = nnx.Optimizer(container, optax.adamw(learning_rate=config.learning_rate, weight_decay=config.weight_decay), wrt=nnx.Param)
+        learning_rate = config.learning_rate
+        if config.lr_decay_steps:
+            learning_rate = optax.exponential_decay(config.learning_rate, transition_steps=config.lr_decay_steps, decay_rate=config.lr_decay_rate)
+        optimizer = nnx.Optimizer(container, optax.adamw(learning_rate=learning_rate, weight_decay=config.weight_decay), wrt=nnx.Param)
         return cls(r, d, p, optimizer, container, value_loss_weight=config.value_loss_weight)
 
     def train_step(self, state_history, action_history, future_actions, target_policies, target_values, target_rewards, roll_ahead: int, prioritized_sampling: bool):

@@ -5,6 +5,7 @@ from ..flaxnn import FlaxNN
 from ..scaling import spatial_min_max
 import jax.numpy as jnp
 import jax
+import numpy as np
 
 class Representation(FlaxNN):
     """A representation network implementation crafted for Atari 2600 environments."""
@@ -56,10 +57,25 @@ class Representation(FlaxNN):
             action_history: list of most recent actions, that led to the states in `state_history`. Each action is an integer. `None` actions are no-ops, which should be replaced with the corresponding action. Can be passed as a batch.
         """
         if isinstance(state_history[0], list):
-            # TODO parallelize
-            batch_size = len(state_history)
-            return jnp.stack([self._preprocess_one(state_history[i], action_history[i]) for i in range(batch_size)], axis=0)
-        return self._preprocess_one(state_history, action_history)
+            return self.preprocess_batch(state_history, action_history)
+        return self.preprocess_batch([state_history], [action_history])[0]
+
+    def preprocess_batch(self, state_histories, action_histories):
+        """Vectorised (numpy) version of `_preprocess_one` for a list of B histories -> (B, H, W, planes) float32.
+
+        Same layout: stacked frames (F*C planes, oldest first) followed by F constant action planes a/|A| (no-op = 0).
+        """
+        B, F = len(state_histories), self.look_back + 1
+        H, W, C = self.blank_state.shape
+        states = np.zeros((B, F, H, W, C), dtype=np.float32)
+        for b, history in enumerate(state_histories):
+            for f, state in enumerate(history):
+                if state is not None:
+                    states[b, f] = state
+        states = states.transpose(0, 2, 3, 1, 4).reshape(B, H, W, F * C)
+        actions = np.array([[0 if a is None else a for a in history] for history in action_histories], dtype=np.float32)
+        actions = np.broadcast_to((actions / self.action_space_size)[:, None, None, :], (B, H, W, F))
+        return np.concatenate([states, actions], axis=-1)
     
     def _preprocess_one(self, state_history, action_history):
         state_history_filled = [self.blank_state if s is None else s for s in state_history]

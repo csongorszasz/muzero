@@ -40,6 +40,11 @@ class SimWorld(ABC):
     def init_simulator(self, **kwargs) -> Simulator:
         pass
 
+    def clone(self, index: int):
+        """A fresh, independent instance of this world (used to play several games in parallel).
+        `index` distinguishes the copies; subclasses with seeded simulators should derive their seed from it."""
+        return type(self)(self.full_action_space, self.grayscale)
+
     def reset_simulator(self, **kwargs):
         self.simulator = self.init_simulator(**kwargs)
 

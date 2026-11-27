@@ -1,4 +1,6 @@
 from .node import Node
+import math
+import numpy as np
 import jax
 import jax.numpy as jnp
 from typing import Any
@@ -23,8 +25,8 @@ class Mcts:
         self.state_transition = dict()
 
         # min-max values
-        self.min_q_value = jnp.inf
-        self.max_q_value = -jnp.inf
+        self.min_q_value = math.inf
+        self.max_q_value = -math.inf
 
         # pUCT constants
         self.c1 = 1.25
@@ -46,8 +48,8 @@ class Mcts:
         self.size = 0
         self.visit_count.clear()
         self.q_value.clear()
-        self.min_q_value = jnp.inf
-        self.max_q_value = -jnp.inf
+        self.min_q_value = math.inf
+        self.max_q_value = -math.inf
         self.proba.clear()
         self.reward.clear()
         self.state_transition.clear()
@@ -55,22 +57,23 @@ class Mcts:
         self.root = Node(id=self.size, value=value)
         self.size += 1
 
-    def add_leaf(self, new_node_value: Any, parent: Node, action: int, reward: float, policy_prior: list):
-        # link to tree
+    def add_leaf(self, new_node_value: Any, parent: Node, action: int, reward, policy_prior):
+        """Links a child for `action` below `parent`. With lazy expansion the child's hidden state and the
+        edge reward are None until the search first selects the edge (see `expand`)."""
         self.size += 1
-        new_node = Node(id=self.size, value=new_node_value, parent=parent)
+        new_node = Node(id=self.size, value=new_node_value, parent=parent, action=action)
         parent.leaf = False
         
         # init edge stats
         edge = (parent.id, action)
         self.visit_count[edge] = 0
         self.q_value[edge] = 0.0
-        self.proba[edge] = policy_prior[action]
+        self.proba[edge] = float(policy_prior[action])
         self.reward[edge] = reward
         self.state_transition[edge] = new_node
 
     def search_leaf(self):
-        """Uses the tree policy to get to a leaf node.
+        """Uses the tree policy to get to a leaf node (a node without children).
         
         Returns: (leaf node, depth)
         """
@@ -83,31 +86,52 @@ class Mcts:
         return cur_node, depth
 
     def _tree_policy(self, state: Node):
-        max_action_val = -jnp.inf
+        """pUCT: argmax_a  [normalized Q(s,a) if visited else 0]  +  P(s,a)·√N/(1+N(s,a))·(c1 + log((N+c2+1)/c2))."""
+        sum_all_visit_counts = 0
+        for b in range(self.action_space_size):
+            sum_all_visit_counts += self.visit_count[(state.id, b)]
+        exploration = math.sqrt(sum_all_visit_counts) * (self.c1 + math.log((sum_all_visit_counts + self.c2 + 1) / self.c2))
+        max_action_val = -math.inf
         next_action = -1
-        sum_all_visit_counts = sum(self.visit_count[(state.id, b)] for b in range(self.action_space_size))
         for a in range(self.action_space_size):
             cur_edge = (state.id, a)
-            value_term = self.normalize_q_value(self.q_value[cur_edge]) if self.visit_count[cur_edge] > 0 else 0.0
-            action_val = (value_term
-                          + self.proba[cur_edge] * jnp.sqrt(sum_all_visit_counts) / (1 + self.visit_count[cur_edge]) 
-                          * (self.c1 + jnp.log((sum_all_visit_counts + self.c2 + 1) / self.c2)))
-            # print(f"action {a}: q={self.q_value[cur_edge]:.4f}, p={self.proba[cur_edge]:.4f}, n={self.visit_count[cur_edge]}, val={action_val:.4f}")
+            n = self.visit_count[cur_edge]
+            value_term = self.normalize_q_value(self.q_value[cur_edge]) if n > 0 else 0.0
+            action_val = value_term + self.proba[cur_edge] * exploration / (1 + n)
             if action_val > max_action_val:
                 max_action_val = action_val
                 next_action = a
         return next_action
-    
-    def expand(self, leaf, dynamics_func, prediction_func):
-        """Expands leaf with a new child for every possible action. Returns the value of the leaf node, which is used for backpropagation."""
-        policy_prior, value = prediction_func(leaf.value)
-        policy_prior = policy_prior.squeeze()
+
+    def pending_transition(self, leaf: Node):
+        """For a leaf whose hidden state is not computed yet: (parent hidden state, action) to feed the dynamics."""
+        return leaf.parent.value, leaf.action
+
+    def expand_with(self, leaf: Node, hidden, reward, policy_prior):
+        """Expands `leaf` given its network outputs: stores its hidden state and the reward of the edge into it
+        (None for the root) and links one lazy child per action with prior `policy_prior`."""
+        leaf.value = hidden
+        if reward is not None:
+            self.reward[(leaf.parent.id, leaf.action)] = float(reward)
         for action in range(self.action_space_size):
-            new_state, reward = dynamics_func(leaf.value, action)
-            new_state = new_state.squeeze(axis=0)
-            reward = reward.squeeze()
-            self.add_leaf(new_state, leaf, action, reward, policy_prior)
-        return value.squeeze()
+            self.add_leaf(None, leaf, action, None, policy_prior)
+
+    def expand(self, leaf, dynamics_func, prediction_func):
+        """Expands leaf with a (lazy) child for every possible action. Returns the leaf's predicted value.
+
+        If the leaf's hidden state is not known yet, it is computed now from its parent with the dynamics
+        network (one call for the selected edge instead of one per sibling, as in MuZero).
+        """
+        reward = None
+        hidden = leaf.value
+        if hidden is None:
+            parent_hidden, action = self.pending_transition(leaf)
+            hidden, reward = dynamics_func(parent_hidden, action)
+            hidden = hidden.squeeze(axis=0)
+            reward = float(reward.squeeze())
+        policy_prior, value = prediction_func(hidden)
+        self.expand_with(leaf, hidden, reward, np.asarray(policy_prior).reshape(-1))
+        return float(np.asarray(value).reshape(-1)[0])
 
     def rollout(self, node, depth, dynamics_func, prediction_func, rngkey):
         """Performs rollout of a given depth, and returns a list of rewards along the trajectory."""
@@ -120,18 +144,17 @@ class Mcts:
             action = jax.random.choice(key, self.action_space_size, p=policy).item()
             state, reward = dynamics_func(state, action)
             state = state.squeeze(axis=0)
-            reward = reward.squeeze()
+            reward = float(reward.squeeze())
             rewards.append(reward)
         _, value = prediction_func(state)
-        value = value.squeeze()
-        rewards.append(value)
+        rewards.append(float(np.asarray(value).reshape(-1)[0]))
         return rewards
 
     def backprop(self, node, rewards: deque, discount: float):
         """Backpropagate final-state evaluations back to the tree root."""
         if node.parent is None:
             return
-        edge = self.get_edge(node, node.parent)
+        edge = (node.parent.id, node.action)
         rewards.appendleft(self.reward[edge])
         G = 0.0
         factor = 1
@@ -145,15 +168,10 @@ class Mcts:
         self.backprop(node.parent, rewards, discount)
 
     def get_edge(self, node, parent):
-        for a in range(self.action_space_size):
-            edge = (parent.id, a)
-            if self.state_transition[edge].id == node.id:
-                return edge
-        raise ValueError(f"node '{node.id}' is not a child of '{parent.id}'.")
+        return (parent.id, node.action)
 
     def get_policy_from_root_edge_visit_counts(self):
         policy = [self.visit_count[(self.root.id, a)] for a in range(self.action_space_size)]
-        # print(" root visit counts:", policy)
         sum_ = sum(policy)
         policy = [p / sum_ for p in policy]
         policy = jnp.array(policy)
@@ -162,7 +180,7 @@ class Mcts:
     def get_root_value(self, target_policy):
         value = 0.0
         for a in range(self.action_space_size):
-            value += target_policy[a] * self.q_value[(self.root.id, a)]
+            value += float(target_policy[a]) * self.q_value[(self.root.id, a)]
         return value
 
     def predict(self):
@@ -174,16 +192,18 @@ class Mcts:
     def dump_stats(self):
         return {
             "visit_count": self.visit_count,
-            # "q_value": self.q_value,
             "proba": self.proba,
-            # "reward": self.reward
         }
 
     def add_root_dirichlet_noise(self, alpha: float, epsilon: float, rngkey):
-        noise = jax.random.dirichlet(rngkey, alpha=jnp.array([alpha] * self.action_space_size))
+        noise = np.asarray(jax.random.dirichlet(rngkey, alpha=jnp.array([alpha] * self.action_space_size)))
+        self.add_root_noise(noise, epsilon)
+
+    def add_root_noise(self, noise, epsilon: float):
+        """Mixes a given exploration noise vector (e.g. a Dirichlet sample) into the root priors."""
         for a in range(self.action_space_size):
             edge = (self.root.id, a)
-            self.proba[edge] = (1 - epsilon) * self.proba[edge] + epsilon * noise[a]
+            self.proba[edge] = (1 - epsilon) * self.proba[edge] + epsilon * float(noise[a])
 
     def update_min_max_q_value(self, q_value):
         self.min_q_value = min(self.min_q_value, q_value)

@@ -7,3 +7,9 @@ class NNManagerConfig(StrictConfigModel):
     representation: str = "weights/representation.params"
     dynamics: str = "weights/dynamics.params"
     prediction: str = "weights/prediction.params"
+    learning_rate: float = 3e-4
+    weight_decay: float = 1e-4
+    bn_momentum: float = 0.99  # BatchNorm running-average momentum (used for acting/search in eval mode)
+    value_loss_weight: float = 1.0  # MuZero uses 1; MuZero Reanalyse / EfficientZero use 0.25
+    channels: int = 32  # width of the MinAtar networks (the Atari networks have a fixed architecture)
+    blocks: int = 2  # residual blocks in the MinAtar representation and dynamics networks

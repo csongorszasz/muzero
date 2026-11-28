@@ -36,6 +36,7 @@ class Game:
         self.score = 0.0
         self.steps = 0
         self.done_episodes = 0
+        self.session_scores = []
 
         self.root = tk.Tk()
         self.root.title("MinAtar Breakout: human baseline")
@@ -133,9 +134,10 @@ class Game:
                                             sticky_action_prob=0.1, max_steps=self.args.max_steps))
         self.out.parent.mkdir(parents=True, exist_ok=True)
         self.out.write_text(json.dumps(self.record, indent=1))
-        scores = [e["score"] for e in self.record["episodes"]]
-        print(f"episode {self.done_episodes}: score {self.score:.0f} in {self.steps} steps   "
-              f"(all {len(scores)} recorded: mean {np.mean(scores):.1f}, best {max(scores):.0f})")
+        self.session_scores.append(self.score)
+        mine = self.session_scores
+        print(f"game {self.done_episodes}: score {self.score:.0f} in {self.steps} steps   "
+              f"(your {len(mine)} games: mean {np.mean(mine):.1f}, best {max(mine):.0f}; MuZero with 32 simulations: 34.7)")
         msg = "press space for the next one" if self.done_episodes < self.args.episodes else "done, Esc to quit"
         self.label.config(text=f"episode {self.done_episodes}/{self.args.episodes} over: score {self.score:.0f}   {msg}")
 

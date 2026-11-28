@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 664" width="900" height="664" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <!-- Template: <tex> elements are rendered with LaTeX by docs/img/src/build_tex_svg.py into docs/img/muzero_training.svg -->
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#848d97"/>
+    </marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#f85149"/>
+    </marker>
+    <style>
+      .s   { fill: #848d97; font-size: 12px; }
+      .b   { fill: #848d97; font-size: 14px; font-weight: 700; }
+      .fn  { fill: #ffffff; font-size: 21px; font-weight: 700; font-style: italic; }
+      .ln  { stroke: #848d97; stroke-width: 1.6; fill: none; marker-end: url(#a); }
+      .box { stroke: #848d97; stroke-width: 1.2; fill: none; }
+      .ce  { stroke: #848d97; stroke-width: 1.2; stroke-dasharray: 3 3; }
+    </style>
+  </defs>
+
+  <!-- A. data: self-play -> replay buffer -> training sample -->
+  <rect x="30" y="16" width="220" height="56" rx="10" class="box"/>
+  <text x="140" y="39" class="b" text-anchor="middle">self-play</text>
+  <text x="140" y="59" class="s" text-anchor="middle">64 games, MCTS, 16 simulations/move</text>
+  <path d="M250,44 L296,44" class="ln"/>
+  <text x="273" y="36" class="s" text-anchor="middle">store</text>
+  <rect x="298" y="16" width="290" height="56" rx="10" class="box"/>
+  <text x="443" y="39" class="b" text-anchor="middle">replay buffer (200k steps)</text>
+  <tex x="443" y="60" size="13" anchor="middle">per step: observation $o_t$, action $a_t$, reward $u_t$, $\pi_t$, $\nu_t$</tex>
+  <path d="M588,44 L636,44" class="ln"/>
+  <text x="612" y="36" class="s" text-anchor="middle">sample</text>
+  <rect x="638" y="16" width="242" height="56" rx="10" class="box"/>
+  <text x="759" y="39" class="b" text-anchor="middle">128 positions t per batch</text>
+  <tex x="759" y="60" size="13" anchor="middle">$o_t$, actions $a_t, \dots, a_{t+4}$, targets</tex>
+
+  <!-- gradient -->
+  <path d="M830,110 L120,110" stroke="#f85149" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#ag)"/>
+  <text x="475" y="102" font-size="12.5px" fill="#f85149" text-anchor="middle">gradient of the loss flows back through every unroll step into f, g and h</text>
+
+  <!-- B. unroll -->
+  <g transform="translate(30,146)" shape-rendering="crispEdges">
+    <rect x="0" y="0" width="60" height="60" fill="#000000" stroke="#848d97" stroke-opacity="0.5"/>
+    <g fill="#ff8c33"><rect x="0" y="12" width="60" height="6"/><rect x="0" y="18" width="18" height="6"/><rect x="30" y="18" width="30" height="6"/><rect x="6" y="24" width="12" height="6"/><rect x="42" y="24" width="12" height="6"/></g>
+    <rect x="30" y="36" width="6" height="6" fill="#8c8c8c"/><rect x="36" y="42" width="6" height="6" fill="#ffffff"/><rect x="42" y="54" width="6" height="6" fill="#3399ff"/>
+  </g>
+  <tex x="60" y="228" size="16" anchor="middle">$o_t$</tex>
+  <path d="M92,176 L108,176" class="ln"/>
+  <rect x="110" y="153" width="46" height="46" rx="10" fill="#4493f8"/><text x="133" y="183" class="fn" text-anchor="middle">h</text>
+  <path d="M156,176 L180,176" class="ln"/>
+
+  <rect x="182" y="158" width="40" height="36" rx="8" fill="#6e7681"/><tex x="202" y="181" size="17" anchor="middle" fill="#ffffff">$s^0$</tex>
+  <path d="M222,176 L256,176" class="ln"/>
+  <rect x="258" y="153" width="46" height="46" rx="10" fill="#a371f7"/><text x="281" y="183" class="fn" text-anchor="middle">g</text>
+  <tex x="281" y="132" size="16" anchor="middle">$a_t$</tex><path d="M281,138 L281,151" class="ln"/>
+  <path d="M304,176 L336,176" class="ln"/>
+
+  <rect x="338" y="158" width="40" height="36" rx="8" fill="#6e7681"/><tex x="358" y="181" size="17" anchor="middle" fill="#ffffff">$s^1$</tex>
+  <path d="M378,176 L412,176" class="ln"/>
+  <rect x="414" y="153" width="46" height="46" rx="10" fill="#a371f7"/><text x="437" y="183" class="fn" text-anchor="middle">g</text>
+  <tex x="437" y="132" size="16" anchor="middle">$a_{t+1}$</tex><path d="M437,138 L437,151" class="ln"/>
+  <path d="M460,176 L492,176" class="ln"/>
+
+  <rect x="494" y="158" width="40" height="36" rx="8" fill="#6e7681"/><tex x="514" y="181" size="17" anchor="middle" fill="#ffffff">$s^2$</tex>
+  <path d="M534,176 L568,176" class="ln"/>
+  <rect x="570" y="153" width="46" height="46" rx="10" fill="#a371f7"/><text x="593" y="183" class="fn" text-anchor="middle">g</text>
+  <tex x="593" y="132" size="16" anchor="middle">$a_{t+2}$</tex><path d="M593,138 L593,151" class="ln"/>
+  <path d="M616,176 L648,176" class="ln"/>
+
+  <rect x="650" y="158" width="40" height="36" rx="8" fill="#6e7681"/><tex x="670" y="181" size="17" anchor="middle" fill="#ffffff">$s^3$</tex>
+  <path d="M690,176 L710,176" class="ln"/>
+  <text x="732" y="182" class="b" text-anchor="middle">· · ·</text>
+  <path d="M754,176 L778,176" class="ln"/>
+  <rect x="780" y="158" width="40" height="36" rx="8" fill="#6e7681"/><tex x="800" y="181" size="17" anchor="middle" fill="#ffffff">$s^5$</tex>
+
+  <!-- f under each state, rewards from each g -->
+  <g>
+    <path d="M202,194 L202,218" class="ln"/><circle cx="202" cy="237" r="17" fill="#f0883e"/><text x="202" y="244" class="fn" text-anchor="middle" font-size="18">f</text>
+    <path d="M358,194 L358,218" class="ln"/><circle cx="358" cy="237" r="17" fill="#f0883e"/><text x="358" y="244" class="fn" text-anchor="middle" font-size="18">f</text>
+    <path d="M514,194 L514,218" class="ln"/><circle cx="514" cy="237" r="17" fill="#f0883e"/><text x="514" y="244" class="fn" text-anchor="middle" font-size="18">f</text>
+    <path d="M670,194 L670,218" class="ln"/><circle cx="670" cy="237" r="17" fill="#f0883e"/><text x="670" y="244" class="fn" text-anchor="middle" font-size="18">f</text>
+    <path d="M800,194 L800,218" class="ln"/><circle cx="800" cy="237" r="17" fill="#f0883e"/><text x="800" y="244" class="fn" text-anchor="middle" font-size="18">f</text>
+    <path d="M202,254 L202,264" class="ln"/><path d="M358,254 L358,264" class="ln"/><path d="M514,254 L514,264" class="ln"/><path d="M670,254 L670,264" class="ln"/><path d="M800,254 L800,264" class="ln"/>
+    <path d="M281,199 L281,264" class="ln"/><path d="M437,199 L437,264" class="ln"/><path d="M593,199 L593,264" class="ln"/>
+  </g>
+
+  <!-- predictions -->
+  <text x="30" y="285" class="s">predicted</text>
+  <tex x="202" y="285" size="17" anchor="middle" fill="#f0883e">$p^0\;\, v^0$</tex>
+  <tex x="358" y="285" size="17" anchor="middle" fill="#f0883e">$p^1\;\, v^1$</tex>
+  <tex x="514" y="285" size="17" anchor="middle" fill="#f0883e">$p^2\;\, v^2$</tex>
+  <tex x="670" y="285" size="17" anchor="middle" fill="#f0883e">$p^3\;\, v^3$</tex>
+  <tex x="800" y="285" size="17" anchor="middle" fill="#f0883e">$p^5\;\, v^5$</tex>
+  <tex x="281" y="285" size="17" anchor="middle" fill="#3fb950">$r^1$</tex>
+  <tex x="437" y="285" size="17" anchor="middle" fill="#3fb950">$r^2$</tex>
+  <tex x="593" y="285" size="17" anchor="middle" fill="#3fb950">$r^3$</tex>
+
+  <!-- cross-entropy links -->
+  <g>
+    <line x1="202" y1="293" x2="202" y2="330" class="ce"/><line x1="281" y1="293" x2="281" y2="330" class="ce"/><line x1="358" y1="293" x2="358" y2="330" class="ce"/><line x1="437" y1="293" x2="437" y2="330" class="ce"/><line x1="514" y1="293" x2="514" y2="330" class="ce"/><line x1="593" y1="293" x2="593" y2="330" class="ce"/><line x1="670" y1="293" x2="670" y2="330" class="ce"/><line x1="800" y1="293" x2="800" y2="330" class="ce"/>
+  </g>
+  <g font-size="10.5px" font-weight="700" fill="#848d97" text-anchor="middle">
+    <rect x="188" y="302" width="28" height="16" rx="4" fill="#848d97" fill-opacity="0.18"/><text x="202" y="314">CE</text>
+    <rect x="267" y="302" width="28" height="16" rx="4" fill="#848d97" fill-opacity="0.18"/><text x="281" y="314">CE</text>
+    <rect x="344" y="302" width="28" height="16" rx="4" fill="#848d97" fill-opacity="0.18"/><text x="358" y="314">CE</text>
+    <rect x="423" y="302" width="28" height="16" rx="4" fill="#848d97" fill-opacity="0.18"/><text x="437" y="314">CE</text>
+    <rect x="500" y="302" width="28" height="16" rx="4" fill="#848d97" fill-opacity="0.18"/><text x="514" y="314">CE</text>
+    <rect x="579" y="302" width="28" height="16" rx="4" fill="#848d97" fill-opacity="0.18"/><text x="593" y="314">CE</text>
+    <rect x="656" y="302" width="28" height="16" rx="4" fill="#848d97" fill-opacity="0.18"/><text x="670" y="314">CE</text>
+    <rect x="786" y="302" width="28" height="16" rx="4" fill="#848d97" fill-opacity="0.18"/><text x="800" y="314">CE</text>
+  </g>
+
+  <!-- targets -->
+  <rect x="160" y="331" width="720" height="36" rx="8" fill="#848d97" fill-opacity="0.1"/>
+  <text x="30" y="354" class="s">targets</text>
+  <tex x="202" y="354" size="16.5" anchor="middle">$\pi_t\;\; z_t$</tex>
+  <tex x="358" y="354" size="16.5" anchor="middle">$\pi_{t+1}\;\; z_{t+1}$</tex>
+  <tex x="514" y="354" size="16.5" anchor="middle">$\pi_{t+2}\;\; z_{t+2}$</tex>
+  <tex x="670" y="354" size="16.5" anchor="middle">$\pi_{t+3}\;\; z_{t+3}$</tex>
+  <tex x="800" y="354" size="16.5" anchor="middle">$\pi_{t+5}\;\; z_{t+5}$</tex>
+  <tex x="281" y="354" size="16.5" anchor="middle">$u_t$</tex>
+  <tex x="437" y="354" size="16.5" anchor="middle">$u_{t+1}$</tex>
+  <tex x="593" y="354" size="16.5" anchor="middle">$u_{t+2}$</tex>
+
+  <!-- C. loss -->
+  <rect x="30" y="390" width="850" height="204" rx="10" class="box"/>
+  <tex x="455" y="436" size="17" anchor="middle">$\displaystyle \mathcal{L} \;=\; \frac{1}{6}\sum_{k=0}^{5}\Big[\,\mathrm{CE}\big(\pi_{t+k},\, p^{k}\big) + \mathrm{CE}\big(\phi(z_{t+k}),\, v^{k}\big)\Big] \;+\; \frac{1}{6}\sum_{k=0}^{4}\mathrm{CE}\big(\phi(u_{t+k}),\, r^{k+1}\big)$</tex>
+  <tex x="50" y="496" size="13.5">$\displaystyle z_t = \sum_{i=0}^{9}\gamma^{i}u_{t+i} + \gamma^{10}\nu_{t+10}$ \ (10-step return, $\gamma = 0.99$) \qquad $\displaystyle \mathrm{CE}(y, q) = -\sum_i y_i \log q_i$</tex>
+  <tex x="50" y="532" size="13.5">$\phi(x)$: scale by $\operatorname{sign}(x)\big(\sqrt{|x|+1}-1+0.001\,x\big)$, then two-hot encode on 601 bins over $[-300,\,300]$</tex>
+  <tex x="50" y="556" size="13.5">$u_t$: reward observed after action $a_t$. \ $\pi_t$: MCTS visit distribution at step $t$. \ $\nu_t$: MCTS root value at step $t$.</tex>
+  <tex x="50" y="579" size="13.5">$v$ and $r$ are 601-way softmax outputs. Steps past the end of the episode get value and reward targets 0 and no policy loss.</tex>
+
+  <!-- update -->
+  <rect x="30" y="608" width="850" height="40" rx="10" fill="#f85149" fill-opacity="0.1" stroke="#f85149" stroke-opacity="0.6"/>
+  <tex x="455" y="632" size="13" anchor="middle">\textbf{update:} mean loss over the batch $\rightarrow$ gradient $\rightarrow$ AdamW (learning rate $10^{-3}$, $\times 0.1$ per 200k updates; weight decay $10^{-4}$), 1 update per 8 environment steps</tex>
+
+  <!-- loop: new weights go back to self-play -->
+  <path d="M30,628 L21,628 L21,44 L28,44" stroke="#848d97" stroke-width="1.4" fill="none" stroke-dasharray="4 3" marker-end="url(#a)"/>
+  <text x="10" y="340" class="s" text-anchor="middle" transform="rotate(-90 10 340)">new weights are used for self-play</text>
+</svg>

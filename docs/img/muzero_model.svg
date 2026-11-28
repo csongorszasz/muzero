@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" width="880" height="330" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#848d97"/>
+    </marker>
+    <style>
+      .ink { fill: #848d97; }
+      .lbl { fill: #848d97; font-size: 13px; }
+      .cap { fill: #848d97; font-size: 13.5px; }
+      .fn  { fill: #ffffff; font-size: 22px; font-weight: 700; font-style: italic; }
+      .st  { fill: #ffffff; font-size: 16px; font-weight: 600; }
+      .out { font-size: 15px; font-weight: 600; }
+      .line { stroke: #848d97; stroke-width: 1.8; fill: none; marker-end: url(#arr); }
+    </style>
+  </defs>
+
+  <!-- legend -->
+  <g transform="translate(20,26)">
+    <rect x="0" y="-13" width="18" height="18" rx="5" fill="#4493f8"/>
+    <text x="26" y="1" class="lbl"><tspan font-weight="700" font-style="italic">h</tspan>  representation: observation → state</text>
+    <rect x="300" y="-13" width="18" height="18" rx="5" fill="#a371f7"/>
+    <text x="326" y="1" class="lbl"><tspan font-weight="700" font-style="italic">g</tspan>  dynamics: state, action → next state, reward</text>
+    <rect x="640" y="-13" width="18" height="18" rx="9" fill="#f0883e"/>
+    <text x="666" y="1" class="lbl"><tspan font-weight="700" font-style="italic">f</tspan>  prediction: state → policy, value</text>
+  </g>
+
+  <!-- observation thumbnail (MinAtar Breakout, rendered as MinAtar does: one square per cell) -->
+  <g transform="translate(20,95)" shape-rendering="crispEdges">
+    <rect x="0" y="0" width="100" height="100" fill="#000000" stroke="#848d97" stroke-opacity="0.5"/>
+    <g fill="#ff8c33"><rect x="0" y="20" width="10" height="10"/><rect x="10" y="20" width="10" height="10"/><rect x="20" y="20" width="10" height="10"/><rect x="30" y="20" width="10" height="10"/><rect x="40" y="20" width="10" height="10"/><rect x="50" y="20" width="10" height="10"/><rect x="60" y="20" width="10" height="10"/><rect x="70" y="20" width="10" height="10"/><rect x="80" y="20" width="10" height="10"/><rect x="90" y="20" width="10" height="10"/><rect x="0" y="30" width="10" height="10"/><rect x="10" y="30" width="10" height="10"/><rect x="30" y="30" width="10" height="10"/><rect x="40" y="30" width="10" height="10"/><rect x="50" y="30" width="10" height="10"/><rect x="70" y="30" width="10" height="10"/><rect x="80" y="30" width="10" height="10"/><rect x="90" y="30" width="10" height="10"/><rect x="0" y="40" width="10" height="10"/><rect x="20" y="40" width="10" height="10"/><rect x="30" y="40" width="10" height="10"/><rect x="60" y="40" width="10" height="10"/><rect x="70" y="40" width="10" height="10"/><rect x="90" y="40" width="10" height="10"/></g>
+    <rect x="50" y="60" width="10" height="10" fill="#8c8c8c"/>
+    <rect x="60" y="70" width="10" height="10" fill="#ffffff"/>
+    <rect x="70" y="90" width="10" height="10" fill="#3399ff"/>
+  </g>
+  <text x="70" y="225" class="lbl" text-anchor="middle">observation o</text>
+
+  <!-- h -->
+  <path d="M128,145 L158,145" class="line"/>
+  <rect x="160" y="120" width="50" height="50" rx="10" fill="#4493f8"/>
+  <text x="185" y="153" class="fn" text-anchor="middle">h</text>
+  <path d="M210,145 L240,145" class="line"/>
+
+  <!-- states and dynamics -->
+  <g>
+    <rect x="242" y="125" width="44" height="40" rx="8" fill="#6e7681"/><text x="264" y="151" class="st" text-anchor="middle">s⁰</text>
+    <path d="M286,145 L326,145" class="line"/>
+    <rect x="328" y="120" width="50" height="50" rx="10" fill="#a371f7"/><text x="353" y="153" class="fn" text-anchor="middle">g</text>
+    <text x="353" y="78" class="out ink" text-anchor="middle">a¹</text><path d="M353,84 L353,117" class="line"/>
+    <path d="M378,145 L414,145" class="line"/>
+
+    <rect x="416" y="125" width="44" height="40" rx="8" fill="#6e7681"/><text x="438" y="151" class="st" text-anchor="middle">s¹</text>
+    <path d="M460,145 L500,145" class="line"/>
+    <rect x="502" y="120" width="50" height="50" rx="10" fill="#a371f7"/><text x="527" y="153" class="fn" text-anchor="middle">g</text>
+    <text x="527" y="78" class="out ink" text-anchor="middle">a²</text><path d="M527,84 L527,117" class="line"/>
+    <path d="M552,145 L588,145" class="line"/>
+
+    <rect x="590" y="125" width="44" height="40" rx="8" fill="#6e7681"/><text x="612" y="151" class="st" text-anchor="middle">s²</text>
+    <path d="M634,145 L674,145" class="line"/>
+    <rect x="676" y="120" width="50" height="50" rx="10" fill="#a371f7"/><text x="701" y="153" class="fn" text-anchor="middle">g</text>
+    <text x="701" y="78" class="out ink" text-anchor="middle">a³</text><path d="M701,84 L701,117" class="line"/>
+    <path d="M726,145 L762,145" class="line"/>
+
+    <rect x="764" y="125" width="44" height="40" rx="8" fill="#6e7681"/><text x="786" y="151" class="st" text-anchor="middle">s³</text>
+    <text x="840" y="152" class="out ink" text-anchor="middle">· · ·</text>
+  </g>
+
+  <!-- rewards from g -->
+  <g fill="#3fb950">
+    <path d="M353,170 L353,204" class="line"/><text x="353" y="224" class="out" text-anchor="middle">r¹</text>
+    <path d="M527,170 L527,204" class="line"/><text x="527" y="224" class="out" text-anchor="middle">r²</text>
+    <path d="M701,170 L701,204" class="line"/><text x="701" y="224" class="out" text-anchor="middle">r³</text>
+  </g>
+
+  <!-- predictions from f -->
+  <g>
+    <path d="M264,165 L264,193" class="line"/><circle cx="264" cy="214" r="19" fill="#f0883e"/><text x="264" y="222" class="fn" text-anchor="middle" font-size="19">f</text>
+    <path d="M264,233 L264,252" class="line"/><text x="264" y="272" class="out" text-anchor="middle" fill="#f0883e">p⁰ v⁰</text>
+    <path d="M438,165 L438,193" class="line"/><circle cx="438" cy="214" r="19" fill="#f0883e"/><text x="438" y="222" class="fn" text-anchor="middle" font-size="19">f</text>
+    <path d="M438,233 L438,252" class="line"/><text x="438" y="272" class="out" text-anchor="middle" fill="#f0883e">p¹ v¹</text>
+    <path d="M612,165 L612,193" class="line"/><circle cx="612" cy="214" r="19" fill="#f0883e"/><text x="612" y="222" class="fn" text-anchor="middle" font-size="19">f</text>
+    <path d="M612,233 L612,252" class="line"/><text x="612" y="272" class="out" text-anchor="middle" fill="#f0883e">p² v²</text>
+    <path d="M786,165 L786,193" class="line"/><circle cx="786" cy="214" r="19" fill="#f0883e"/><text x="786" y="222" class="fn" text-anchor="middle" font-size="19">f</text>
+    <path d="M786,233 L786,252" class="line"/><text x="786" y="272" class="out" text-anchor="middle" fill="#f0883e">p³ v³</text>
+  </g>
+
+  <!-- imagination bracket -->
+  <path d="M242,104 L242,96 L808,96 L808,104" stroke="#848d97" stroke-width="1.2" fill="none" stroke-dasharray="4 4"/>
+  <text x="525" y="60" class="lbl" text-anchor="middle" font-weight="600">unrolled in the model: no further observations</text>
+
+  <text x="20" y="312" class="cap">Training unrolls K = 5 steps. Loss: rᵏ vs observed rewards, pᵏ vs MCTS visit distributions, vᵏ vs n-step returns.</text>
+</svg>

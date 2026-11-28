@@ -1,0 +1,400 @@
+{
+ "episodes": [
+  {
+   "score": 2.0,
+   "steps": 26,
+   "seconds": 3.3,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 2.0,
+   "steps": 28,
+   "seconds": 3.5,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 2.0,
+   "steps": 26,
+   "seconds": 3.3,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 3.0,
+   "steps": 38,
+   "seconds": 4.9,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 3.0,
+   "steps": 38,
+   "seconds": 4.9,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 3.0,
+   "steps": 38,
+   "seconds": 4.9,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 0.0,
+   "steps": 6,
+   "seconds": 0.8,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 0.0,
+   "steps": 6,
+   "seconds": 0.8,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 2.0,
+   "steps": 28,
+   "seconds": 3.6,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 0.0,
+   "steps": 6,
+   "seconds": 0.8,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 1.0,
+   "steps": 16,
+   "seconds": 2.0,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 1.0,
+   "steps": 16,
+   "seconds": 2.0,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 8.0,
+   "steps": 94,
+   "seconds": 11.9,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 0.0,
+   "steps": 6,
+   "seconds": 0.8,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 5.0,
+   "steps": 60,
+   "seconds": 7.7,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 3.0,
+   "steps": 38,
+   "seconds": 4.9,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 9.0,
+   "steps": 104,
+   "seconds": 13.3,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 1.0,
+   "steps": 16,
+   "seconds": 2.0,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 0.0,
+   "steps": 6,
+   "seconds": 0.8,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 1.0,
+   "steps": 16,
+   "seconds": 2.1,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 9.0,
+   "steps": 106,
+   "seconds": 13.6,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 8.0,
+   "steps": 94,
+   "seconds": 12.1,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 0.0,
+   "steps": 6,
+   "seconds": 0.8,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 1.0,
+   "steps": 16,
+   "seconds": 2.1,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 0.0,
+   "steps": 6,
+   "seconds": 0.8,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 4.0,
+   "steps": 48,
+   "seconds": 6.1,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 8.0,
+   "steps": 94,
+   "seconds": 12.0,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 7.0,
+   "steps": 82,
+   "seconds": 10.5,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 1.0,
+   "steps": 16,
+   "seconds": 2.0,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 3.0,
+   "steps": 38,
+   "seconds": 4.9,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 6.0,
+   "steps": 74,
+   "seconds": 9.4,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 1.0,
+   "steps": 16,
+   "seconds": 2.0,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 3.0,
+   "steps": 38,
+   "seconds": 4.9,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 3.0,
+   "steps": 38,
+   "seconds": 4.9,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 9.0,
+   "steps": 104,
+   "seconds": 13.3,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 1.0,
+   "steps": 16,
+   "seconds": 2.0,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 1.0,
+   "steps": 16,
+   "seconds": 2.0,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 0.0,
+   "steps": 6,
+   "seconds": 0.8,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 4.0,
+   "steps": 48,
+   "seconds": 6.1,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 7.0,
+   "steps": 84,
+   "seconds": 10.7,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 2.0,
+   "steps": 28,
+   "seconds": 3.6,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 4.0,
+   "steps": 50,
+   "seconds": 6.4,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 3.0,
+   "steps": 38,
+   "seconds": 4.9,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  },
+  {
+   "score": 1.0,
+   "steps": 16,
+   "seconds": 2.0,
+   "mode": "real-time",
+   "fps": 8.0,
+   "sticky_action_prob": 0.1,
+   "max_steps": 5000
+  }
+ ]
+}

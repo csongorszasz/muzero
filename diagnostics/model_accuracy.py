@@ -33,21 +33,13 @@ def histories(traj, look_back):
     return out
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("out_prefix")
-    ap.add_argument("episodes", type=int)
-    ap.add_argument("run")
-    ap.add_argument("--sims", type=int, default=None)
-    ap.add_argument("--K", type=int, default=15)
-    args = ap.parse_args()
-    rl, cfg, meta = load_agent(args.run, checkpoints(args.run)["final"])
-    sims = args.sims if args.sims is not None else cfg.mcts_searches
-    returns, trajs = rl.evaluate(args.episodes, sims, cfg.episode_steps, cfg.max_search_depth, cfg.discount, jax.random.key(1), record=True)
-    look_back, K, gamma = rl.asm.look_back, args.K, cfg.discount
+def imagine(rl, trajs, K, gamma):
+    """Open-loop imagination from every real state of the recorded episodes.
 
-    pred = {k: [] for k in range(1, K + 1)}   # (imagined r̂_{t+k-1 -> t+k}, real r)
-    vals = []                                  # (v̂(s_t), realised discounted return G_t)
+    Returns ({k: [(imagined r̂, real r)]} for k = 1..K, [(v̂(s_t), realised discounted return G_t)])."""
+    look_back = rl.asm.look_back
+    pred = {k: [] for k in range(1, K + 1)}
+    vals = []
     for traj in trajs:
         T = len(traj["actions"])
         if T == 0:
@@ -71,7 +63,11 @@ def main():
             a = np.array(traj["actions"])[starts + k - 1]
             h, r_hat, _, _ = rl.asm.recurrent_inference(h, a)
             pred[k] += list(zip(r_hat.tolist(), r[starts + k - 1].tolist()))
+    return pred, vals
 
+
+def reward_rows(pred, K):
+    """Per imagination depth k: reward error, constant baseline, and reward-event precision/recall."""
     rows = []
     all_true = np.array([p[1] for p in pred[1]])
     for k in range(1, K + 1):
@@ -84,6 +80,23 @@ def main():
         rows.append(dict(k=k, n=len(P), mae=float(err.mean()), mae_constant=float(const.mean()),
                          precision=float((hit & event).sum() / max(1, hit.sum())), recall=float((hit & event).sum() / max(1, event.sum())),
                          sign_accuracy_on_events=float((np.sign(np.round(P[event, 0])) == np.sign(P[event, 1])).mean()) if event.any() else None))
+    return rows
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out_prefix")
+    ap.add_argument("episodes", type=int)
+    ap.add_argument("run")
+    ap.add_argument("--sims", type=int, default=None)
+    ap.add_argument("--K", type=int, default=15)
+    args = ap.parse_args()
+    rl, cfg, meta = load_agent(args.run, checkpoints(args.run)["final"])
+    sims = args.sims if args.sims is not None else cfg.mcts_searches
+    returns, trajs = rl.evaluate(args.episodes, sims, cfg.episode_steps, cfg.max_search_depth, cfg.discount, jax.random.key(1), record=True)
+    look_back, K, gamma = rl.asm.look_back, args.K, cfg.discount
+    pred, vals = imagine(rl, trajs, K, gamma)
+    rows = reward_rows(pred, K)
     V = np.array(vals)
     summary = dict(env=meta["env"], run=str(args.run), episodes=args.episodes, sims=sims, eval_mean_return=float(np.mean(returns)),
                    roll_ahead=cfg.roll_ahead, rows=rows, value_mae=float(np.abs(V[:, 0] - V[:, 1]).mean()),

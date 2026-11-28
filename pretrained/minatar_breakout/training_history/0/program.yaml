@@ -1,0 +1,22 @@
+metadata:
+  created: '2026-11-27T20:51:59.740624+00:00'
+  simulator: MinAtarBreakout
+  full_action_space: false
+  grayscale: true
+  trained:
+    frames: 1536896
+    mean_reward: 9.67269713132478
+nnmanager:
+  look_back: 0
+  rng_seed: 1
+  representation: /home/csongorszasz/codespace/muzero/diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/representation.params
+  dynamics: /home/csongorszasz/codespace/muzero/diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/dynamics.params
+  prediction: /home/csongorszasz/codespace/muzero/diagnostics/runs/phaseF/L-minatar-long-20261127215159/training_history/0/weights/prediction.params
+  learning_rate: 0.001
+  lr_decay_steps: 200000
+  lr_decay_rate: 0.1
+  weight_decay: 0.0001
+  bn_momentum: 0.99
+  value_loss_weight: 1.0
+  channels: 32
+  blocks: 2

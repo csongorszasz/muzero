@@ -1,0 +1,66 @@
+{
+  "env": "MinAtarBreakout",
+  "seed": 1,
+  "patches": [],
+  "eager": false,
+  "config": {
+    "seed": 0,
+    "episodes": 100000000,
+    "episode_steps": 5000,
+    "training_interval": 1,
+    "prioritized_sampling": false,
+    "roll_ahead": 6,
+    "mcts_searches": 16,
+    "max_search_depth": 0,
+    "discount": 0.99,
+    "td_steps": 10,
+    "updates_per_round": 8,
+    "temperature_schedule": [
+      [
+        0.5,
+        1.0
+      ],
+      [
+        0.75,
+        0.5
+      ],
+      [
+        1.0,
+        0.25
+      ]
+    ],
+    "eval_interval": 0,
+    "eval_episodes": 10,
+    "eval_searches": null,
+    "batch_size": 128,
+    "n_envs": 64,
+    "train_every_steps": 1,
+    "replay_capacity_steps": 200000,
+    "max_frames": 2200000,
+    "eval_every_frames": 0,
+    "checkpoint_every_updates": 10000
+  },
+  "seconds": 5838.298836946487,
+  "init_weights": null,
+  "nn": {
+    "look_back": 0,
+    "rng_seed": 1,
+    "representation": "weights/representation.params",
+    "dynamics": "weights/dynamics.params",
+    "prediction": "weights/prediction.params",
+    "learning_rate": "1e-3",
+    "lr_decay_steps": 200000,
+    "lr_decay_rate": 0.1,
+    "weight_decay": 0.0001,
+    "bn_momentum": 0.99,
+    "value_loss_weight": 1.0,
+    "channels": 32,
+    "blocks": 2
+  },
+  "run_dir": "pretrained/minatar_breakout/training_history/0", "source_run": "diagnostics/runs/phaseF/L-minatar-long-20261127215159",
+  "random_baseline": [
+    0.316,
+    0.5514925203481912
+  ],
+  "optimal": null
+}

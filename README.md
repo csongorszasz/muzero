@@ -1,418 +1,236 @@
-# MuZero
+<h1 align="center">MuZero in JAX</h1>
 
-Reimplementation of the MuZero algorithm (successor of AlphaZero) by Google DeepMind.
+<p align="center">
+  A reimplementation of DeepMind's MuZero: it learns a model of the environment and plans with it using Monte Carlo tree search (MCTS).<br>
+  Trained on MinAtar Breakout in 97 minutes on a laptop GPU (RTX 3050).
+</p>
 
-MuZero was shown to achieve superhuman performance on a wide range of Atari 2600 games and board games like Chess, Go and many others. It does so without having ingrained any human knowledge about the game, identical to AlphaZero, but plans ahead for its actions inside a learned model of the environment instead of the real environment.
+<p align="center">
+  <img src="docs/img/hero.gif" width="732" alt="The trained agent playing MinAtar Breakout, with live search telemetry: network prior and MCTS visit share per action, search value, predicted and real reward for the chosen move, and score over the episode">
+</p>
 
-# Setup and running
+<p align="center"><sub>Trained agent, greedy actions, 32 MCTS simulations per move. First 700 steps of a game: score 58, with the 30-brick wall cleared once.
+</p>
 
-## Prerequisites
+## Results
 
-- [Conda](https://docs.conda.io/en/latest/)
-- Linux
-- NVIDIA GPU with >= 4GB VRAM (for training)
+<p align="center">
+  <img src="docs/img/results.png" width="640" alt="Bar chart of mean MinAtar Breakout score: random actions 0.32, human 3.5, MuZero with 32 simulations per move 34.7">
+</p>
 
-## Create the environment
+- **The MuZero score** is the mean over 30 games with the final network. The effect of the number of simulations is shown under [Planning with the learned model](#planning-with-the-learned-model).
+- **The human score** is the author's mean over their most recent 30 games, played in real time at 8 steps/s (best game 9).
+- **The human and the agent play under the same conditions:** the same simulator, sticky actions (p = 0.1) and the same three actions (noop, left, right).
+- **To get your own score,** run `python -m diagnostics.human_play`.
+
+## How MuZero learns a model
+
+MuZero learns an abstract model of the environment in the form of three neural networks:
+
+<p align="center">
+  <img src="docs/img/muzero_model.svg" width="860" alt="h maps the observation to a state; g maps a state and an action to the next state and a reward; f maps a state to a policy and a value">
+</p>
+
+**Monte Carlo tree search uses the learned model.** At every real move, MCTS builds a tree of learned states. Each simulation does three things:
+1. **Select:** from the root, follow the action with the highest pUCT score until reaching an action that has not been tried.
+2. **Expand:** g computes the new state sᵏ and the reward rᵏ for that action; f gives the state's policy prior and value.
+3. **Back up:** the value and the rewards along the path update the visit counts and Q values of every edge on the path.
+
+After 32 simulations, the agent plays the root action with the most visits. Below is the search for one real position from the game above:
+
+<p align="center">
+  <img src="docs/img/mcts_tree.gif" width="900" alt="An MCTS tree growing over 32 simulations from one Breakout position. Each frame adds one node; the path of the current simulation is orange, edges where g predicts a reward above 0.5 are purple, and circle size shows visit count. Root visits end at noop 11, left 18, right 3">
+</p>
+
+<p align="center"><sub>Columns are depth (moves ahead in the learned model). ○ noop, ← left, → right. The root's visit counts become the policy target π for training.</sub></p>
+
+**Training step:**
+1. Self-play stores every step in a replay buffer.
+2. Each update samples 128 positions and unrolls the model 5 steps from each one, using the actions that were taken.
+3. At every step, the predictions are compared with targets from the buffer:
+   - predicted rewards rᵏ with the observed rewards;
+   - policies pᵏ with the MCTS visit distributions;
+   - values vᵏ with 10-step returns.
+4. The gradient of the summed cross-entropies updates h, g and f together.
+
+<p align="center">
+  <img src="docs/img/muzero_training.svg" width="900" alt="Training: self-play fills a replay buffer; a sampled position is encoded by h and unrolled 5 steps with g; f predicts policy and value at each step and g predicts the reward; each prediction is compared with its target by cross-entropy; the loss is averaged over the unroll and the batch, and its gradient updates all three networks with AdamW">
+</p>
+
+There is no reconstruction loss, so the state sᵏ is not trained to reproduce the observation.
+
+**Test of the learned dynamics:**
+1. Encode a real observation with h.
+2. Apply g for k steps with the actions that were actually taken, using no further observations.
+3. Compare the predicted rewards with the real rewards.
+
+**Scoring:** a predicted reward above 0.5 counts as a predicted brick hit. Each step k is scored with three numbers:
+- **Precision:** the fraction of predicted brick hits that really happened.
+- **Recall:** the fraction of real brick hits that were predicted.
+- **F1:** 2 · precision · recall / (precision + recall). It is 1 when every brick hit is predicted with no false alarms, and 0 when none are predicted correctly.
+
+Every checkpoint is evaluated on the same set of recorded positions.
+
+<p align="center">
+  <img src="docs/img/model_learning.png" width="900" alt="Left: F1 of brick-hit prediction against k, one line per checkpoint. Right: mean F1 for k = 1 to 5 and greedy score over training">
+</p>
+
+- **Brick-hit prediction F1** (mean over k = 1–5) rises from 0.35 at 80k frames to 0.87 for the final network.
+- **At k = 5, the final network** has a recall of 0.71 and a precision of 0.88.
+- **Accuracy drops for k > 5,** beyond the unroll length used in training (shaded in the left panel).
+- **F1 and the greedy score both increase over training** (right panel).
+
+## Planning with the learned model
+
+At each step, MCTS runs 32 simulations in the learned model. The environment is only used to execute the selected action.
+
+<p align="center">
+  <img src="docs/img/planning.gif" width="860" alt="Left: the environment, with outlined squares at the paddle positions on the most-visited path. Right: root visit shares, the most-visited path, its predicted rewards and the real rewards">
+</p>
+
+<p align="center"><sub>Left: a numbered outline k marks where the paddle would be after the first k moves of the most-visited path (k = 1–4).<br>
+Right: purple bars are the rewards predicted along that path, k steps ahead; green dots are the rewards that actually followed.</sub></p>
+
+Varying only the number of simulations at test time, with the same final network:
+
+<p align="center">
+  <img src="docs/img/planning_scaling.png" width="640" alt="Bar chart of greedy score: 14.4 with 0 simulations, 19.1 with 4, 33.1 with 8, 32.4 with 16 and 34.7 with 32">
+</p>
+
+Search raises the score from 14.4 (policy network only) to 34.7 (32 simulations).
+
+## Learning curves
+
+<p align="center">
+  <img src="docs/img/learning_curve.png" width="860" alt="Greedy score rises to about 30 by 0.4M frames and stays near 30 until 1.54M frames; training score jumps at 1.1M frames when the exploration temperature drops">
+</p>
+
+**The run:**
+- **Length:** 1.54M environment frames and 192k gradient updates, with 64 parallel games. 97 minutes on an RTX 3050 laptop GPU.
+- **Greedy score** (30 games per checkpoint) reaches about 30 at 0.4M frames and stays at 30 ± 4 afterwards.
+- **The step in the training score at 1.1M frames** is the scheduled drop of the exploration temperature from 1 to 0.5.
+
+**Limitations:**
+- **One seed.** In shorter earlier runs, final scores differed by 3× between seeds.
+- **The plateau of about 30 is this configuration's,** not MuZero's maximum on this game.
+- **About 30% of games end between 25 and 30 points.** The agent keeps the ball in play but does not hit the last remaining brick.
+
+[`diagnostics/REPORT2.md`](diagnostics/REPORT2.md) has the analysis and the hyperparameter sweep.
+
+## Reproducibility
+
+The commands below regenerate all figures.
+
+**1. Environment.** Linux. An NVIDIA GPU is optional for evaluation and recommended for training.
 
 ```bash
 conda env create -f environment.yml
 conda activate muzero-csongor
 ```
 
-With an NVIDIA driver and compatible CUDA libraries, `jax.devices()` should
-include a CUDA device. Otherwise JAX falls back to the CPU.
-
-## Run the CLI
-
-Running the script without a subcommand only displays the help text. List the
-available commands with:
+**2. Tests.** Regression tests for the fixed defects, and parity tests between the batched/compiled search and the reference search.
 
 ```bash
-python main.py --help
+JAX_PLATFORMS=cpu python -m diagnostics.verify
 ```
 
-Create a new program instance. Simulator names are case-sensitive class names:
+**3. Trained agent.** The final weights (830 KB) are in [`pretrained/minatar_breakout/`](pretrained/minatar_breakout).
 
 ```bash
-python main.py create --simulator Pong
+# record 12 greedy games (32 simulations), then render the GIFs and the score charts
+JAX_PLATFORMS=cpu python -m diagnostics.readme_figures record
+JAX_PLATFORMS=cpu python -m diagnostics.readme_figures hero
+JAX_PLATFORMS=cpu python -m diagnostics.readme_figures planning
+JAX_PLATFORMS=cpu python -m diagnostics.readme_figures scaling
+JAX_PLATFORMS=cpu python -m diagnostics.readme_figures results
+
+# play under the agent's conditions (--turn-based: one step per key press)
+python -m diagnostics.human_play
 ```
 
-The command creates `programs/pong-<timestamp>/program.yaml`. Other available
-simulators include `Breakout`, `Boxing`, and `FrozenLake`.
-
-Train a program using one of the training configurations in `trainings/`:
+**4. Training from scratch.** This is the run behind the learning curves, about 97 minutes on an RTX 3050.
 
 ```bash
-python main.py train \
-    --program programs/pong-<timestamp>/program.yaml \
-    --trainparams trainings/pong_prod.yaml
+XLA_PYTHON_CLIENT_PREALLOCATE=false python -m diagnostics.run --env MinAtarBreakout \
+    --config diagnostics/configs/minatar_long.yaml --seed 1 --no-probe \
+    --nn bn_momentum=0.99 learning_rate=1e-3 channels=32 blocks=2 lr_decay_steps=200000 lr_decay_rate=0.1
+
+# second terminal: evaluate each checkpoint on 30 greedy games on the CPU
+JAX_PLATFORMS=cpu python -m diagnostics.eval_watch diagnostics/runs/<run_dir>
+
+# figures that need the checkpoints
+JAX_PLATFORMS=cpu python -m diagnostics.readme_figures curves --ckpt-run diagnostics/runs/<run_dir>
+JAX_PLATFORMS=cpu python -m diagnostics.readme_figures model  --ckpt-run diagnostics/runs/<run_dir>
 ```
 
-Training snapshots and weights are stored in the program's
-`training_history/` directory.
-
-## View training metrics with TensorBoard
-
-TensorBoard is included in the environment. Start it with the directory for
-one training run:
+**5. Diagrams.** The training diagram's math is typeset with LaTeX from a template. This needs `latex` and `dvisvgm`.
 
 ```bash
-tensorboard \
-    --logdir programs/pong-<timestamp>/training_history/0 \
-    --port 6006
+python docs/img/src/build_tex_svg.py docs/img/src/muzero_training.svg docs/img/muzero_training.svg
 ```
 
-Open [http://localhost:6006](http://localhost:6006) in a browser. To compare
-all training runs for a program, use the `training_history/` directory instead:
+**Main settings:**
+
+| setting | value |
+|---|---|
+| search | 16 simulations per move |
+| unroll | K = 5 |
+| returns | 10-step, γ = 0.99 |
+| batch size | 128 |
+| update rate | 1 update per 8 environment steps |
+| learning rate | 1e-3, ×0.1 per 200k updates |
+| networks | residual networks, 32 channels, 2 blocks |
+| replay buffer | 200k steps |
+| sticky actions | p = 0.1 |
+
+The full configuration is in [`diagnostics/configs/minatar_long.yaml`](diagnostics/configs/minatar_long.yaml).
+
+## Command-line interface
+
+The original CLI also supports the Atari environments (`Pong`, `Breakout`, `Boxing`) and `FrozenLake`:
 
 ```bash
-tensorboard \
-    --logdir programs/pong-<timestamp>/training_history \
-    --port 6006
+python main.py create --simulator Pong                       # -> programs/pong-<timestamp>/program.yaml
+python main.py train --program programs/pong-<timestamp>/program.yaml --trainparams trainings/pong_prod.yaml
+python main.py play  --program programs/pong-<timestamp>/program.yaml   # --random, --no-human-render
+tensorboard --logdir programs/pong-<timestamp>/training_history --port 6006
 ```
 
-Play a program:
+`python main.py <command> --help` lists all options.
 
-```bash
-python main.py play \
-    --program programs/pong-<timestamp>/program.yaml
-```
+## Repository layout
 
-Use `--random` for a random policy or `--no-human-render` to disable the game
-window. Run `python main.py <command> --help` for command-specific options.
+| path | contents |
+|---|---|
+| `src/mcts/` | MCTS over learned states: pUCT, lazy expansion, min–max normalised Q |
+| `src/abstractstatemanager/` | the h, g and f networks (Flax NNX), training step, value/reward scaling |
+| `src/rlmanager.py` | self-play over parallel games with batched search, replay, n-step targets, evaluation |
+| `src/simworld/` | environments: MinAtar, Atari (ALE), FrozenLake |
+| `diagnostics/` | experiment harness, analysis scripts, tests, debugging reports ([REPORT.md](diagnostics/REPORT.md), [REPORT2.md](diagnostics/REPORT2.md)) |
+| `docs/NOTES.md` | [implementation notes](docs/NOTES.md) on the algorithm and architectures, taken from the papers |
 
-# Detailed overview of the system
+## AI disclosure
 
-Core concepts and architecture.
+**Written by me:** the MuZero implementation was written by hand from the papers between March and September 2026. That covers the MCTS, the three networks, value/reward scaling, the training loop and the CLI (history up to `97310f1`).
 
-## Basics
+**Done with [Claude Code](https://claude.com/claude-code),** from `3832c17` onwards:
 
-### Model-based systems
+- **Debugging.** The implementation trained but did not beat random play. Claude Code produced:
+  - the static analysis in [`HANDOVER.md`](HANDOVER.md);
+  - the diagnostic harness in [`diagnostics/`](diagnostics): toy environments, probes, single-defect patches and regression tests;
+  - the reports [REPORT.md](diagnostics/REPORT.md) and [REPORT2.md](diagnostics/REPORT2.md).
 
-Have transition and reward model.
+  The `fix:` commits (`7f8660e`…`b7bd4f6`) fix the defects found this way.
+- **Optimisation without algorithm changes,** each verified against the reference implementation:
+  - batched search across parallel games, with lazy expansion (`b91c350`);
+  - compiled inference and updates (`jax.jit`, `lax.scan`);
+  - the search policy kept on the host (`caaf895`).
 
-### Model-free systems
+  Claude Code was also used for the MinAtar environment wrapper, the sweep and the experiment configs.
+- **This README and its figures,** including `diagnostics/readme_figures.py` and `diagnostics/human_play.py`.
 
-Do not have transition or reward model. They learn a policy.
+## References
 
-## The MuZero algorithm
-
-MuZero learns a model among abstract states, which is used as scaffolding to learn a policy applicable to the real environment.
-
-Takes inspiration from the predictron:
-> "The predictron is a single differentiable architecture that
-rolls forward an internal model to estimate external values." (Predictron - Silver, 2017)
-
-## Search
-
-> "The predictron is applied by unrolling its model m multiple “planning” steps to
-produce internal rewards, discounts and values. We use superscripts •^k to indicate internal steps of the model (which
-have no necessary connection to time steps •_t of the environment)." (Predictron - Silver, 2017)
-
-Search is performed via u-MCTS: Monte-Carlo tree search that acts in abstract state space, providing action recommendations in the real environment. "It converges asymptotically to the optimal policy in single agent domains and to the minimax value function in zero sum games". On-policy MCTS: the target policy and behavior policy are the same. Leaf nodes are always expanded, there is no tree policy(?) (AlphaGo Zero - Silver, 2017, p.361). The policy is generated by the interplay of three functions: representation, dynamics, prediction.
-
-- Representation. Maps sequence of real states to abstract state.
-
-- Dynamics. Maps abstract state and action to new abstract state and immediate reward.
-
-- Prediction. Maps abstract state to value estimate and policy.
-
-In MuZero these functions are approximated by neural networks.
-
-### MCTS
-
-> The following is the procedure of 1 tree simulation.
-
-First, initialize the root by taking a sequence of recent real states and encoding it with the representation network.
-> root = representation(history)
-
-Then, there three stages:
-1. Selection:
-
-    - traverse down to a leaf node, following a pUCT rule for action selection
-2. Expansion:
-    
-    - for all possible actions, generate a child node: child_i, reward_i = dynamics(leaf, action_i)
-    - calculate the policy prior from the leaf: policy, value = prediction(leaf)
-    - save edge statistics for all children: S(leaf, action_i) = child_i; R(leaf, action_i) = reward_i; P(leaf, action_i)
-    - **Disclaimer: The following is NOT in the original MuZero paper**
-        - choose a random child
-        - accumulate rewards into a list by doing a rollout down to a fixed tree depth: use the prediction networks to generate a policy, and the dynamics network to generate new state and reward according to that policy (the rewards are recorded)
-3. Backup:
-
-    - backpropagate accumulated rewards from child up to the root
-        - for each node on the backup trajectory, calculate the cumulative discounted reward G
-        - update Q values (use G)
-        - update visit counts
-
-> Retrieving the search policy. After the MCTS simulations have ended, the vector of visit counts that stem from the root can be made into a probability distribution and sampled from, to get an action for the real environment. Optionally parameterized by a temperature parameter.
-
-> The value of the tree root is the sum of Q-values of edges initiating from the root, weighted by their probability of being chosen. 
-
-## Network Input
-
-### Representation 
-
-> "For Atari, the input of the representation function includes the last 32 RGB frames at resolution 96x96 along
-with the last 32 actions that led to each of those frames." (...) "RGB frames are encoded
-as one plane per color, rescaled to the range [0, 1], for red, green and blue respectively. We perform no other
-normalization, whitening or other preprocessing of the RGB input. Historical actions are encoded as simple bias
-planes, scaled as a/18 (there are 18 total actions in Atari)." (muzero - Silver, 2020, p.13)
-
-- bias plane = all grid cells having the same value
-
-### Dynamics
-
-Concatenation of hidden state and action, along the plane dimension.
-
-> "Actions are encoded spatially in planes of the same resolution as the hidden state." (muzero - Silver, 2020, p.13)
-
--> 6x6
-
-> "In Atari, an action is encoded as a one hot vector which is tiled appropriately into planes." (muzero - Silver, 2020, p.14)
-
--> planes of full 0s except for one plane of full 1s
-
-## Network architecture
-
-Assume an Atari 2600 environment where the observation space is an RGB pixel grid. Other types of environments such as board games crave slightly different state and action representations.
-
-### Representation
-
-> "Both the representation and dynamics function use the same architecture as AlphaZero, but with 16 instead of
-20 residual blocks. We use 3x3 kernels and 256 hidden planes for each convolution." (muzero - Silver, 2020, p.14)
-
-- How can the representation and dynamics function use the same architecture as AlphaZero if AlphaZero did not have such functions in the first place?
-    
-    - "same" probably refers to the residual body of the network, only the heads differ
-
-> "For Atari, where observations have large spatial resolution, the representation function starts with a sequence
-of convolutions with stride 2 to reduce the spatial resolution. Specifically, starting with an input observation of
-resolution 96x96 and 128 planes (32 history frames of 3 color channels each, concatenated with the corresponding
-32 actions broadcast to planes), we downsample as follows:" (muzero - Silver, 2020, p.14)
-
-> To stabilize learning and bound the activations, the output hidden state is scaled to $[0,1]$.
-
-#### [residual block]
-> "Each such block consists of two rectified batch-normalized convolutional layers with a skip connection." (alphazero, supplementary materials - Silver, 2018, p.16)
-
-- conv (3x3, stride 1)
-- batch norm
-- relu
-- conv (3x3, stride 1)
-- batch norm
-- skip connection
-- relu
-
-#### [the network]
-
-- Input: 96x96x128 tensor
-    - 96x96 pixel resolution of preprocessed, downscaled frame
-    - 32 previous frames of 3 color planes each, concatenated with 32 actions = 128 planes
-- convolutional layer (3x3, 128 planes, stride 2)
-- relu
-- 2 residual blocks (128 planes)
-- convolutional layer (3x3, 256 planes, stride 2)
-- relu
-- 3 residual blocks (256 planes)
-- average pooling (stride 2)
-- 3 residual blocks (256 planes)
-- average pooling (stride 2)
-- Output: 6x6x256
-
-> This looks like 2+3+3=8 residual blocks and not 16 as stated earlier in the paper. There are 2 possibilities from here:
-    
-    1. The downsampled state is supposed to go through 16 more residual blocks.
-    2. The downsampled state is the final result of the representation network for Atari, and the 16-block claim applies only to board games.
-
-    I decide on the latter (2), since it's less computation.
-
-### Dynamics
-
-> "Both the representation and dynamics function use the same architecture as AlphaZero, but with 16 instead of
-20 residual blocks [15]. We use 3x3 kernels and 256 hidden planes for each convolution." (muzero - Silver, 2020, p.14)
-
-> -> "AlphaZero uses the same network architecture as AlphaGo Zero" (alphazero, supplementary materials - Silver, 2018, p.16)
-
-> --> A layer-by-layer description of the network architecture used in AlphaGo Zero is found at (alphago zero - Silver, 2017, p.361-362)
-
-    Conclusion: same body as the policy network in AlphaZero, with 16 instead of 20 residual blocks, and the two heads are predicting a new state and an immediate reward instead of a policy and a value.
-
-- Input: 6x6x274(=6x6x256 + 6x6x18)
-- conv (3x3, 256 planes, stride 1)
-- batch norm
-- relu
-- 16 residual blocks (256 planes)
-- Output:
-    - state head: the output of the last residual block
-    - reward head
-        - conv (1x1, 1 plane, stride 1)
-        - batch norm
-        - relu
-        - fully connected (601 units)
-        - softmax
-
-> To stabilize learning and bound the activations, the output hidden state is scaled to $[0,1]$.
-
-### Prediction
-
-> "The prediction function $p^k , v^k = f_θ (s^k)$ uses the same architecture as AlphaZero: one or two convolutional layers
-that preserve the resolution but reduce the number of planes, followed by a fully connected layer to the size of the
-output." (muzero - Silver, 2020, p.14)
-
-    - the hidden state is already processed by the representation or dynamics networks; the prediction network can thus omit having a residual body, and go straight to the heads
-
-- Input: 6x6x256
-- Output:
-    - policy head
-        - conv (1x1, 2 planes, stride 1)
-        - batch norm
-        - relu
-        - fully connected (18 units)
-        - (softmax only applied in postprocessing steps)
-    - value head
-        - conv (1x1, 1 plane, stride 1)
-        - batch norm
-        - relu
-        - fully connected (601 units)
-        - softmax
-
-#### Value and reward scaling
-> "For value and reward prediction in Atari we follow [30] in scaling targets using an invertible transform $h(x) = sign(x)(\sqrt{|x| + 1} − 1 + \epsilon x)$, where $\epsilon = 0.001$ in all our experiments. We then apply a transformation $\phi$ to the scalar reward and value targets in order to obtain equivalent categorical representations. We use a discrete support set of size 601 with one support for every integer between −300 and 300. Under this transformation, each scalar is represented as the linear combination of its two adjacent supports, such that the original value can be recovered by $x = x_{low} * p_{low} + x_{high} * p_{high}$. As an example, a target of 3.7 would be represented as a weight of 0.3 on the support for 3 and a weight of 0.7 on the support for 4. The value and reward outputs of the network are also modeled using a softmax output of size 601. During inference the actual value and rewards are obtained by first computing their expected value under their respective softmax distribution and subsequently by inverting the scaling transformation. Scaling and transformation of the value and reward happens transparently on the network side and is not visible to the rest of the algorithm." (muzero - Silver, 2020, pg.14)
-
-- the reward and value heads predict a probability distribution over 601 indices, that corresponds to the discrete range $[-300,300]$
-
-- convert predicted probability distribution back to scalar - calculate expected value of distribution:
-
-    $E[x] = \sum_{i=-300}^{300} (i \cdot p_i)$
-
-- inverse of the scaling function $h$: 
-    
-    $h^{-1}:\mathbb{R}\rightarrow\mathbb{R},x\mapsto sign(x)\left(\left(\frac{\sqrt{1+4\epsilon(|x|+1+\epsilon)}-1}{2\epsilon}\right)^{2}-1\right)$ 
-    
-    (consistent atari - Pohlen, 2018, pg.11)
-
-- scaling and transforming training targets - reward and value
-
-    - a scalar $x$ is scaled by $h$, then transformed by $\phi$
-
-        - $\phi$ encodes a real number as the linear combination of its adjacent integers
-
-## Training
-
-### Methodology
-
-- data generation with MCTS, saving into episode buffer
-
-- state sampling from episode buffer
-
-    > Prioritized experience replay
-
-    "In Atari, samples are drawn according to prioritized replay, with priority $P(i) = \frac{p_i^\alpha}{\sum_{k}p_k^\alpha}$, where $p_i = |ν_i − z_i|$, $ν$ is the search value and $z$ the observed n-step return. To correct for sampling bias introduced by the prioritized sampling, we scale the loss using the importance sampling ratio $w_i = (\frac{1}{N}\cdot \frac{1}{P(i)})^\beta$. In all our experiments, we set $α = β = 1$. For board games, states are sampled uniformly." (muzero - Silver, 2020, pg.15)
-
-    - focusing on states with highest element of surprise - that's where the most learning potential is; no time wasted on insignificant states; edge-cases are uncovered because of their high surprise value
-
-- roll ahead K steps
-
-- compute loss between predicted versus target (policy, value, reward)
-
-    - Accumulate over K (roll-ahead) steps the sum of the policy, value and reward losses, then add an L2 regularization term. (muzero - Silver, 2020, pg.19) If prioritized sampling was used, scale by the importance sampling ratio.
-
-    - scale each loss head by $1/K$ (K=roll-ahead steps); ensures the loss does not depend on the number of unroll steps
-
-    - (?) scale the gradient at the start of the dynamics function by $1/2$
-        
-- update weights
-- repeat from beginning
-
-### Hyperparameters
-
-> "Performance in Atari was evaluated using
-50 simulations every fourth time-step, and then repeating the chosen action four times, as in prior work [25]." (muzero - Silver, 2020, p.5)
-
-- [atari] apply frameskip of 4; run MCTS every 4th time step; repeat chosen action 4 times
-
-> "In each case we trained MuZero for K=5 hypothetical steps. Training proceeded for 1 million mini-batches of size 2048 in board games and of size 1024 in Atari. During both training and evaluation, MuZero used 800 simulations for each search in board games, and 50 simulations for each search in Atari." (muzero - Silver, 2020, p.4)
-
-- roll-ahead of 5 steps
-- 1 million mini-batches
-- mini-batch size of 1024 (Atari)
-- 50 MCTS simulations (Atari)
-
-[I use K=5; run for less than <1 million mini-batches; smaller mini-batch size; 10 MCTS simulations]
-
-> "Surprisingly, and in contrast to previous work, even with only 6 simulations per move – fewer than the number of actions – MuZero learned an effective policy and improved rapidly." (muzero - Silver, 2020, pg.6)
-
--> To get reasonable results with minimal compute, an MCTS simulation count equal to the number of possible actions is enough.
-
-- cumulative reward discount factor for Atari: 0.997 (muzero - Silver, 2020, pg.13)
-
-## Evaluation
-
-### Atari
-
-> "Even with a single simulation – i.e. when selecting moves solely according to the policy network – MuZero performed well, suggesting that, by the end of training, the raw
-policy has learned to internalise the benefits of search" (muzero - Silver, 2020, pg.6)
-    
--> During evaluation, given a trained network, it is possible to remove the dynamics network and not do any MCTS simulations, then only use the policy network to determine upcoming actions. The results by such are comparable to running tens to hundreds of MCTS simulations prior to determining a next move.
-
-# Performance measurements
-
-## Evaluation mode
-
-### 2026/04/27
-
-Hardware:
-```
-CPU: i5-12450H 8-core
-GPU: RTX 3050 4GB (laptop)
-```
-
-Neural networks:
-```
-Representation: original size (as in the MuZero paper)
-Dynamics: not used (no MCTS)
-Prediction: large version, a.k.a. with residual blocks (as in the AlphaGo Zero paper)
-```
-
-Runs:
-- Pong
-    - frameskip: no
-    - window rendering: no
-    - random network weights
-    - 1 episode
-    ```
-    Total steps: 3687
-    FPS: 10.49
-    ```
-
-- Breakout
-    - frameskip: no
-    - window rendering: no
-    - random network weights
-    - 1 episode
-    ```
-    Total steps: 486
-    FPS: 9.07
-    ```
-
-Change in the neural networks:
-```
-Prediction: small version, a.k.a. without residual blocks (as in the AlphaGo Zero paper)
-```
-
-- Breakout
-    ```
-    Total steps: 785
-    FPS: 20.90
-    ```
-    
-- Pong
-    ```
-    Total steps: 3056
-    FPS: 23.83
-    ```
-
-> 2x higher FPS
-
-# References
+- Schrittwieser et al., *Mastering Atari, Go, Chess and Shogi by Planning with a Learned Model*, Nature 2020 ([arXiv:1911.08265](https://arxiv.org/abs/1911.08265))
+- Silver et al., *A general reinforcement learning algorithm that masters chess, shogi, and Go through self-play*, Science 2018
+- Young & Tian, *MinAtar: An Atari-Inspired Testbed for Thorough and Reproducible Reinforcement Learning Experiments*, 2019 ([arXiv:1903.03176](https://arxiv.org/abs/1903.03176))
